@@ -34,9 +34,9 @@
     "cf:whoami": "wrangler whoami"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "14.4.8",
+    "@astrojs/cloudflare": "14.4.9",
     "@astrojs/react": "7.1.9",
-    "astro": "7.4.12",
+    "astro": "7.4.13",
     "drizzle-orm": "0.45.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -45,18 +45,18 @@
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@eslint/js": "10.0.1",
-    "@types/node": "26.6.6",
-    "@types/react": "19.3.0",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "drizzle-kit": "0.31.11",
-    "eslint": "10.15.0",
-    "eslint-plugin-astro": "3.2.1",
+    "eslint": "10.16.0",
+    "eslint-plugin-astro": "3.2.3",
     "globals": "17.14.0",
     "prettier": "3.10.1",
     "prettier-plugin-astro": "1.1.2",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.72.2",
-    "vitest": "5.1.1",
-    "wrangler": "4.162.0"
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2",
+    "wrangler": "4.169.0"
   }
 }
