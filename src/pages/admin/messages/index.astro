@@ -1,0 +1,36 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import Paging from '../../../components/admin/Paging.astro';
+import { dateLabel, listPage, pageSize, type MessageRow } from '../../../lib/admin/audience';
+const p = listPage.safeParse(Astro.url.searchParams.get('page') ?? 1);
+if (!p.success) return new Response('Invalid page.', { status: 400 });
+const page = p.data;
+const { results } = await env.DB.prepare(
+  'SELECT id,name,subject,status,created_at FROM messages ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?',
+)
+  .bind(pageSize + 1, (page - 1) * pageSize)
+  .all<MessageRow>();
+---
+
+<AdminLayout
+  title="Messages"
+  section="messages"
+  notice={Astro.url.searchParams.get('done') === 'deleted' ? 'Message deleted.' : undefined}
+>
+  {results.length ? (
+    <ul class="admin-row-list">
+      {results.slice(0, pageSize).map((row) => (
+        <li class="admin-row">
+          <a href={'/admin/messages/' + row.id}>{row.subject || 'Contact message'}</a>
+          <small>
+            {row.name} · {dateLabel(row.created_at)} IST · {row.status}
+          </small>
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <p>No messages on this page.</p>
+  )}
+  <Paging page={page} count={results.length} />
+</AdminLayout>

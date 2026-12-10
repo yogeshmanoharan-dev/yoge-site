@@ -1,0 +1,22 @@
+---
+import { markdownSpans } from '../../lib/admin/markdown';
+interface Props {
+  text: string;
+}
+---
+
+{markdownSpans(Astro.props.text).map((span) =>
+  span.type === 'strong' ? (
+    <strong>{span.text}</strong>
+  ) : span.type === 'em' ? (
+    <em>{span.text}</em>
+  ) : span.type === 'code' ? (
+    <code>{span.text}</code>
+  ) : span.type === 'link' ? (
+    <a href={span.href} rel="noopener noreferrer" target="_blank">
+      {span.text}
+    </a>
+  ) : (
+    span.text
+  ),
+)}

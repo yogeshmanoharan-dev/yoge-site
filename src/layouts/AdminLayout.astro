@@ -1,0 +1,71 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import '../styles/admin.css';
+interface Props {
+  title: string;
+  section?: string;
+  notice?: string;
+}
+const { title, section = '', notice } = Astro.props;
+const sections = [
+  [
+    ['', 'Overview'],
+    ['messages', 'Messages'],
+    ['subscribers', 'Subscribers'],
+  ],
+  [
+    ['social-links', 'Social links'],
+    ['projects', 'Projects'],
+    ['content', 'Content'],
+    ['resources', 'Resources'],
+    ['now', 'Now'],
+    ['kind-words', 'Kind words'],
+  ],
+  [
+    ['settings', 'Settings'],
+    ['audit', 'Audit log'],
+  ],
+];
+---
+
+<BaseLayout title={title + ' · Yoge admin'} description="Yoge’s private website dashboard.">
+  <header class="admin-mast">
+    <a href="/admin" class="admin-mark" aria-label="Yoge admin home">
+      yoge.
+    </a>
+    <span class="admin-scope">Site admin</span>
+    <a class="admin-visit" href="/">
+      View site <span aria-hidden="true">↗</span>
+    </a>
+    <form method="post" action="/admin/logout">
+      <button class="admin-signout">Sign out</button>
+    </form>
+  </header>
+  <div class="admin-frame">
+    <nav class="admin-nav" aria-label="Dashboard navigation">
+      {sections.map((group) => (
+        <ul>
+          {group.map(([id, label]) => (
+            <li>
+              <a
+                href={id ? '/admin/' + id : '/admin'}
+                aria-current={id === section ? 'page' : undefined}
+              >
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      ))}
+    </nav>
+    <main class="admin-main" id="main-content" tabindex="-1">
+      <h1>{title}</h1>
+      {notice && (
+        <p class="admin-notice" role="status">
+          {notice}
+        </p>
+      )}
+      <slot />
+    </main>
+  </div>
+</BaseLayout>

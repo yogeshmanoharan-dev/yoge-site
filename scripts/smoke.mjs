@@ -21,8 +21,7 @@ const heading = html
   .replace(/<[^>]*>/g, '')
   .replace(/\s+/g, ' ')
   .trim();
-assert.equal(heading, 'Building with AI. Sharing what actually works.');
-assert.match(html, /https:\/\/github\.com\/yogeshmanoharan-dev/);
+assert.ok(heading?.length, 'Home displays the configured headline.');
 assert.equal((html.match(/<h1\b/g) ?? []).length, 1, 'Exactly one main heading.');
 assert.doesNotMatch(html, /TODO\(yoge\)|DEMO —/);
 const css = html.match(/<link[^>]*href="([^"]+\.css)"/);
@@ -39,4 +38,13 @@ if (css) {
 if (url.protocol === 'https:') {
   assert.doesNotMatch(html, /<script[\s>]/i, 'The deployed hello page needs no client JavaScript.');
 }
-console.log(`PASS ${url.origin}: HTML, identity, links, headers, no cookies, and stylesheet.`);
+const health = await fetch(new URL('/api/health', url));
+assert.equal(health.status, 200);
+assert.equal((await health.json()).db, 'ok');
+const admin = await fetch(new URL('/admin', url), { redirect: 'manual' });
+assert.equal(admin.status, 302);
+assert.equal(new URL(admin.headers.get('location'), url).pathname, '/admin/login');
+assert.match(admin.headers.get('cache-control') ?? '', /no-store/);
+console.log(
+  `PASS ${url.origin}: home, stylesheet, privacy headers, D1 health, and private admin redirect.`,
+);

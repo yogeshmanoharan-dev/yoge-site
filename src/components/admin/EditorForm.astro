@@ -1,0 +1,208 @@
+---
+import Button from '../ui/Button.astro';
+import Chip from '../ui/Chip.astro';
+import type { ContentSection } from '../../lib/admin/content';
+import { editorDefinitions, type EditorRow } from '../../lib/admin/editor-fields';
+import { safeExternalUrl } from '../../lib/redirect';
+import EditorMarkdown from './EditorMarkdown.astro';
+interface Props {
+  section: ContentSection;
+  values: EditorRow;
+  errors: Record<string, string>;
+  creating: boolean;
+  dirty: boolean;
+  preview: boolean;
+  cancelHref: string;
+  deleteHref?: string;
+}
+const { section, values, errors, creating, dirty, preview, cancelHref, deleteHref } = Astro.props;
+const definition = editorDefinitions[section];
+const hasMarkdown = definition.groups.some((group) =>
+  group.fields.some((field) => field.type === 'markdown'),
+);
+const testUrl =
+  section === 'social-links'
+    ? safeExternalUrl(String(values.url ?? ''), String(values.platform ?? ''))
+    : null;
+---
+
+<form method="post" class="editor-form" data-editor-form data-dirty={dirty ? 'true' : 'false'}>
+  {definition.groups.map((group) => (
+    <fieldset class="editor-group">
+      <legend>{group.title}</legend>
+      {group.fields.map((field) => {
+        let value = String(values[field.name] ?? (creating && !dirty ? (field.initial ?? '') : ''));
+        if (field.type === 'date') value = value.slice(0, 10);
+        const id = 'field-' + field.name;
+        const invalid = !!errors[field.name];
+        const describedBy =
+          [field.hint && id + '-hint', invalid && id + '-error'].filter(Boolean).join(' ') ||
+          undefined;
+        const attributes = {
+          id,
+          name: field.name,
+          required: field.required,
+          'aria-invalid': invalid || undefined,
+          'aria-describedby': describedBy,
+        };
+        return (
+          <div
+            class:list={[
+              'admin-field',
+              'editor-field',
+              field.type === 'check' && 'editor-field-check',
+            ]}
+          >
+            {field.type === 'check' ? (
+              <label for={id}>
+                <input
+                  type="checkbox"
+                  value="on"
+                  checked={['1', 'on', 'true'].includes(value)}
+                  {...attributes}
+                />{' '}
+                {field.label}
+              </label>
+            ) : (
+              <>
+                <label for={id}>
+                  {field.label}
+                  {field.required && <span class="editor-required"> (required)</span>}
+                </label>
+                {field.type === 'select' ? (
+                  <select {...attributes}>
+                    {!field.choices?.some((option) => option.value === value) && (
+                      <option value="" selected>
+                        Choose {field.label.toLowerCase()}
+                      </option>
+                    )}
+                    {field.choices?.map((option) => (
+                      <option value={option.value} selected={option.value === value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : field.type === 'area' || field.type === 'markdown' ? (
+                  <textarea
+                    rows={field.type === 'markdown' ? 9 : 3}
+                    {...attributes}
+                  >{value}</textarea>
+                ) : (
+                  <input type={field.type} value={value} {...attributes} />
+                )}
+              </>
+            )}
+            {field.name === 'stack' && (
+              <div class="editor-stack" data-editor-stack>
+                {value
+                  .split(',')
+                  .map((tool) => tool.trim())
+                  .filter(Boolean)
+                  .map((tool) => (
+                    <Chip>{tool}</Chip>
+                  ))}
+              </div>
+            )}
+            {field.hint && (
+              <p id={id + '-hint'} class="admin-muted editor-hint">
+                {field.hint}
+              </p>
+            )}
+            {invalid && (
+              <p id={id + '-error'} class="admin-error">
+                {errors[field.name]}
+              </p>
+            )}
+            {section === 'social-links' && field.name === 'url' && (
+              <a
+                data-test-link
+                hidden={!testUrl}
+                href={testUrl ?? undefined}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Test link (opens in a new tab)
+              </a>
+            )}
+          </div>
+        );
+      })}
+    </fieldset>
+  ))}
+  <div class="admin-actions editor-form-actions">
+    <Button type="submit" name="intent" value="save">
+      {section === 'settings'
+        ? 'Save settings'
+        : creating
+          ? 'Create ' + definition.singular
+          : 'Save changes'}
+    </Button>
+    {hasMarkdown && (
+      <Button
+        type="submit"
+        variant="secondary"
+        name="intent"
+        value="preview"
+        formnovalidate
+        formaction="#markdown-preview"
+      >
+        Preview Markdown
+      </Button>
+    )}
+    {section !== 'settings' && <a href={cancelHref}>Cancel</a>}
+    {deleteHref && (
+      <a class="editor-delete-link" href={deleteHref}>
+        Delete {definition.singular}
+      </a>
+    )}
+  </div>
+</form>
+{preview && hasMarkdown && <EditorMarkdown source={String(values.body_md ?? '')} />}
+<script>
+  import { safeExternalUrl } from '../../lib/redirect';
+  const form = document.querySelector<HTMLFormElement>('[data-editor-form]');
+  if (form) {
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    const changed = () => window.addEventListener('beforeunload', warn);
+    if (form.dataset.dirty === 'true') changed();
+    form.addEventListener('input', changed);
+    form.addEventListener('change', changed);
+    form.addEventListener('submit', () => window.removeEventListener('beforeunload', warn));
+    const stackInput = form.querySelector<HTMLInputElement>('[name="stack"]');
+    const chips = form.querySelector<HTMLElement>('[data-editor-stack]');
+    if (stackInput && chips)
+      stackInput.addEventListener('input', () => {
+        const tools = stackInput.value
+          .split(',')
+          .map((tool) => tool.trim())
+          .filter(Boolean);
+        chips.replaceChildren(
+          ...tools.map((tool) => {
+            const span = document.createElement('span');
+            span.className = 'ui-chip';
+            span.textContent = tool;
+            return span;
+          }),
+        );
+      });
+    const link = form.querySelector<HTMLAnchorElement>('[data-test-link]');
+    if (link) {
+      const updateLink = () => {
+        const url = form.elements.namedItem('url');
+        const platform = form.elements.namedItem('platform');
+        const safe =
+          url instanceof HTMLInputElement && platform instanceof HTMLSelectElement
+            ? safeExternalUrl(url.value.trim(), platform.value)
+            : null;
+        if (safe) link.href = safe;
+        else link.removeAttribute('href');
+        link.hidden = !safe;
+      };
+      form.addEventListener('input', updateLink);
+      form.addEventListener('change', updateLink);
+      updateLink();
+    }
+  }
+</script>

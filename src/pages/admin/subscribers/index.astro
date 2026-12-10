@@ -1,0 +1,98 @@
+---
+import { env } from 'cloudflare:workers';
+import { actions } from 'astro:actions';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import Paging from '../../../components/admin/Paging.astro';
+import {
+  dateLabel,
+  listPage,
+  pageSize,
+  subscriberStatus,
+  type SubscriberRow,
+} from '../../../lib/admin/audience';
+const rawStatus = Astro.url.searchParams.get('status') || undefined;
+const status = subscriberStatus.optional().safeParse(rawStatus);
+const p = listPage.safeParse(Astro.url.searchParams.get('page') ?? 1);
+if (!p.success || !status.success) return new Response('Invalid filter or page.', { status: 400 });
+const page = p.data;
+const filter = status.data;
+let error = '';
+const url = '/admin/subscribers' + (filter ? '?status=' + filter : '');
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  form.set('entity', 'subscribers');
+  form.set('operation', 'delete');
+  const result = await Astro.callAction(actions.admin.audience, form);
+  if (result.error) {
+    error = 'Confirm the subscriber you want to delete.';
+    Astro.response.status = result.error.status;
+  } else return Astro.redirect(url + (filter ? '&' : '?') + 'done=deleted', 303);
+}
+const { results } = await env.DB.prepare(
+  'SELECT id,email,status,created_at FROM subscribers ' +
+    (filter ? 'WHERE status=? ' : '') +
+    'ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?',
+)
+  .bind(...(filter ? [filter] : []), pageSize + 1, (page - 1) * pageSize)
+  .all<SubscriberRow>();
+---
+
+<AdminLayout
+  title="Subscribers"
+  section="subscribers"
+  notice={Astro.url.searchParams.get('done') === 'deleted' ? 'Subscriber deleted.' : undefined}
+>
+  <form class="admin-filter" method="get">
+    <label>
+      Status
+      <select name="status">
+        <option value="">All statuses</option>
+        {subscriberStatus.options.map((s) => (
+          <option value={s} selected={s === filter}>
+            {s}
+          </option>
+        ))}
+      </select>
+    </label>
+    <button>Filter</button>
+    <a
+      class="admin-button"
+      href={'/admin/subscribers/export.csv' + (filter ? '?status=' + filter : '')}
+    >
+      Export CSV
+    </a>
+  </form>
+  {error && (
+    <p class="admin-error" role="alert">
+      {error}
+    </p>
+  )}
+  {results.length ? (
+    <ul class="admin-row-list">
+      {results.slice(0, pageSize).map((row) => (
+        <li class="admin-row">
+          <strong>{row.email}</strong>
+          <small>
+            {row.status} · {dateLabel(row.created_at)} IST
+          </small>
+          <details>
+            <summary>Delete subscriber</summary>
+            <form method="post">
+              <input type="hidden" name="id" value={row.id} />
+              <label>
+                <input type="checkbox" name="confirm" value="yes" required /> Permanently delete{' '}
+                {row.email}
+              </label>
+              <p>
+                <button>Delete subscriber</button>
+              </p>
+            </form>
+          </details>
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <p>No subscribers match this view.</p>
+  )}
+  <Paging page={page} count={results.length} />
+</AdminLayout>

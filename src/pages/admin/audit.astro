@@ -1,0 +1,49 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import Paging from '../../components/admin/Paging.astro';
+import { dateLabel, listPage, pageSize } from '../../lib/admin/audience';
+const p = listPage.safeParse(Astro.url.searchParams.get('page') ?? 1);
+if (!p.success) return new Response('Invalid page.', { status: 400 });
+const page = p.data;
+const { results } = await env.DB.prepare(
+  'SELECT at,actor,action,entity,entity_id,diff_json FROM audit_log ORDER BY at DESC,id DESC LIMIT ? OFFSET ?',
+)
+  .bind(pageSize + 1, (page - 1) * pageSize)
+  .all<{
+    at: string;
+    actor: string;
+    action: string;
+    entity: string;
+    entity_id: string;
+    diff_json: string;
+  }>();
+---
+
+<AdminLayout title="Audit log" section="audit">
+  {results.length ? (
+    <ol class="admin-row-list">
+      {results.slice(0, pageSize).map((row) => (
+        <li class="admin-row">
+          <strong>
+            {row.action} · {row.entity}
+          </strong>
+          <small>
+            <time datetime={row.at}>{dateLabel(row.at)} IST</time> · GitHub ID {row.actor}
+          </small>
+          <details>
+            <summary>View details</summary>
+            <p>
+              Record <code>{row.entity_id}</code>
+            </p>
+            {row.diff_json !==
+              '{}' && <pre class="admin-prose">{JSON.stringify(JSON.parse(row.diff_json),null,2)}</pre>}
+          </details>
+        </li>
+      ))}
+    </ol>
+  ) : (
+    <p>Saved changes and sign-ins will appear here.</p>
+  )}
+  <Paging page={page} count={results.length} />
+</AdminLayout>

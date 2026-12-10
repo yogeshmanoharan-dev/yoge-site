@@ -2,12 +2,14 @@ import { defineConfig } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 import react from '@astrojs/react';
 import designReview from './scripts/design-review.mjs';
+import { resourceManifest } from './scripts/resource-manifest.mjs';
 
 export default defineConfig({
   output: 'server',
   adapter: cloudflare({ imageService: 'compile' }),
   integrations: [react(), designReview()],
-  // Admin sessions will be implemented in D1 in Phase 4; do not provision KV.
+  vite: { define: { __YOGE_RESOURCE_FILES__: JSON.stringify(resourceManifest()) } },
+  // Admin sessions use D1. Astro's separate session storage is unnecessary.
   session: false,
   security: {
     checkOrigin: true,

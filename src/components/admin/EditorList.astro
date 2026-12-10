@@ -1,0 +1,135 @@
+---
+import '../../styles/components.css';
+import type { ContentSection } from '../../lib/admin/content';
+import { editorDefinitions, rowLabel, type EditorRow } from '../../lib/admin/editor-fields';
+interface Props {
+  section: ContentSection;
+  rows: EditorRow[];
+  base: string;
+  nested?: boolean;
+}
+const { section, rows, base, nested = false } = Astro.props;
+const definition = editorDefinitions[section];
+const reorder = section === 'social-links' && rows.length > 1;
+---
+
+<section class="editor-list" aria-label={definition.plural}>
+  <div class="editor-list-tools">
+    {nested && <h2 id="updates">Project updates</h2>}
+    <a class="ui-button ui-button--primary" href={base + '/new'}>
+      Add {definition.singular}
+    </a>
+  </div>
+  {rows.length ? (
+    <ul class="editor-rows" data-social-rows={reorder || undefined}>
+      {rows.map((row, i) => {
+        const title = rowLabel(section, row);
+        const detail =
+          section === 'social-links'
+            ? row.handle || row.url
+            : section === 'projects'
+              ? String(row.status).replaceAll('_', ' ')
+              : section === 'content'
+                ? row.platform
+                : section === 'resources'
+                  ? row.format
+                  : section === 'kind-words'
+                    ? row.source_platform
+                    : null;
+        return (
+          <li data-row-id={row.id}>
+            <div class="editor-row-content">
+              <a class="editor-item-title" href={base + '/' + row.id}>
+                {title}
+              </a>
+              {detail && <span class="editor-row-detail">{detail}</span>}
+            </div>
+            <span class="editor-publish-state">
+              {Number(row.is_published) === 1 ? 'Published' : 'Draft'}
+            </span>
+            {reorder && (
+              <form method="post" class="editor-order">
+                <input type="hidden" name="intent" value="move" />
+                <input type="hidden" name="id" value={row.id} />
+                <button
+                  type="submit"
+                  name="direction"
+                  value="up"
+                  disabled={i === 0}
+                  aria-label={'Move ' + title + ' up'}
+                >
+                  Up
+                </button>
+                <button
+                  type="submit"
+                  name="direction"
+                  value="down"
+                  disabled={i === rows.length - 1}
+                  aria-label={'Move ' + title + ' down'}
+                >
+                  Down
+                </button>
+                <span
+                  data-drag-handle
+                  draggable="true"
+                  aria-hidden="true"
+                  hidden
+                  title="Drag to reorder"
+                >
+                  ⠿
+                </span>
+              </form>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  ) : (
+    <p class="editor-empty">No {definition.plural.toLowerCase()} yet.</p>
+  )}
+  {reorder && (
+    <form method="post" hidden data-save-order>
+      <input type="hidden" name="intent" value="reorder" />
+      <input type="hidden" name="order" />
+    </form>
+  )}
+</section>
+<script>
+  const list = document.querySelector<HTMLElement>('[data-social-rows]');
+  const form = document.querySelector<HTMLFormElement>('[data-save-order]');
+  if (list && form) {
+    let dragged: HTMLElement | null = null;
+    for (const handle of list.querySelectorAll<HTMLElement>('[data-drag-handle]')) {
+      handle.hidden = false;
+      handle.addEventListener('dragstart', (event) => {
+        dragged = handle.closest<HTMLElement>('[data-row-id]');
+        if (event.dataTransfer && dragged) {
+          event.dataTransfer.effectAllowed = 'move';
+          event.dataTransfer.setData('text/plain', dragged.dataset.rowId ?? '');
+        }
+      });
+      handle.addEventListener('dragend', () => {
+        dragged = null;
+      });
+    }
+    list.addEventListener('dragover', (event) => {
+      if (dragged) event.preventDefault();
+    });
+    list.addEventListener('drop', (event) => {
+      const target =
+        event.target instanceof Element ? event.target.closest<HTMLElement>('[data-row-id]') : null;
+      if (!dragged || !target || dragged === target) return;
+      event.preventDefault();
+      const items = Array.from(list.querySelectorAll<HTMLElement>('[data-row-id]'));
+      const from = items.indexOf(dragged);
+      const to = items.indexOf(target);
+      items.splice(from, 1);
+      items.splice(to, 0, dragged);
+      const input = form.elements.namedItem('order');
+      if (input instanceof HTMLInputElement) {
+        input.value = JSON.stringify(items.map((item) => item.dataset.rowId));
+        form.requestSubmit();
+      }
+    });
+  }
+</script>

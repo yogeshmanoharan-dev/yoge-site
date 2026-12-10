@@ -6,6 +6,8 @@ import { subscribe } from '../lib/newsletter';
 import { consumeRateLimit } from '../lib/ratelimit';
 import { verifyTurnstile } from '../lib/turnstile';
 import { contactInput, subscriberInput } from '../lib/validators';
+import { audienceAction } from './admin-audience';
+import { contentAction } from './admin-content';
 
 type Backend = ReturnType<typeof getBackendEnv>;
 
@@ -46,6 +48,7 @@ async function handleForm(
 }
 
 export const server = {
+  admin: { audience: audienceAction, content: contentAction },
   contact: {
     send: defineAction({
       accept: 'form',

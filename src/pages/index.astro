@@ -1,16 +1,16 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { brand } from '../lib/brand';
+import { env } from 'cloudflare:workers';
+import { getHomeContent } from '../lib/home';
 
-const github = 'https://github.com/yogeshmanoharan-dev';
-const linkedin = 'https://www.linkedin.com/in/yogesh-manoharan-5512a144b';
-const headlineSentences = brand.heroHeadline.split(/(?<=\.) /);
+const home = await getHomeContent(env.DB);
+const github = home.profiles.find((profile) => profile.platform === 'github');
+const linkedin = home.profiles.find((profile) => profile.platform === 'linkedin');
+const headlineSentences = home.headline.split(/(?<=\.) /);
+Astro.response.headers.set('Cache-Control', 'no-cache');
 ---
 
-<BaseLayout
-  title="Yoge — Yogesh Manoharan"
-  description="Yogesh Manoharan, known as Yoge. Designer turned AI creator, explaining AI concepts, testing tools, and building with AI."
->
+<BaseLayout title={home.title} description={home.description}>
   <link
     slot="head"
     rel="preload"
@@ -29,11 +29,13 @@ const headlineSentences = brand.heroHeadline.split(/(?<=\.) /);
     </p>
     <nav aria-label="Main navigation">
       <a href="#about">About</a>
-      <a href={github} rel="me noreferrer">
-        GitHub <span aria-hidden="true">↗</span>
-      </a>
+      {github && (
+        <a href="/r/social/github" rel="me noreferrer">
+          GitHub <span aria-hidden="true">↗</span>
+        </a>
+      )}
       <a class="header-contact" href="#connect">
-        Say hello <span aria-hidden="true">↗</span>
+        {home.secondary} <span aria-hidden="true">↗</span>
       </a>
     </nav>
   </header>
@@ -41,22 +43,17 @@ const headlineSentences = brand.heroHeadline.split(/(?<=\.) /);
     <section class="hello page-shell" aria-labelledby="hello-heading">
       <div class="hello-copy">
         <p class="identity">
-          Yogesh Manoharan <span>Designer turned AI creator</span>
+          {home.eyebrow} <span>Designer turned AI creator</span>
         </p>
         <h1 id="hello-heading">
           {headlineSentences.map((sentence) => (
             <span>{sentence} </span>
           ))}
         </h1>
-        <p class="introduction">{brand.heroSubline}</p>
+        <p class="introduction">{home.subline}</p>
         <div class="hero-actions">
-          <a
-            class="primary-link"
-            href={github}
-            rel="me noreferrer"
-            aria-label="Explore my work on GitHub"
-          >
-            {brand.primaryCta}
+          <a class="primary-link" href={github ? '/r/social/github' : '#about'} rel="me noreferrer">
+            {home.primary}
             <span aria-hidden="true">↗</span>
           </a>
           <a class="text-link" href="#about">
@@ -103,12 +100,14 @@ const headlineSentences = brand.heroHeadline.split(/(?<=\.) /);
         </h2>
       </div>
       <div class="about-story">
-        {brand.aboutParagraphs.map((paragraph) => (
+        {home.about.map((paragraph) => (
           <p>{paragraph}</p>
         ))}
-        <a class="text-link" href={linkedin} rel="me noreferrer">
-          Find me on LinkedIn <span aria-hidden="true">↗</span>
-        </a>
+        {linkedin && (
+          <a class="text-link" href="/r/social/linkedin" rel="me noreferrer">
+            Find me on LinkedIn <span aria-hidden="true">↗</span>
+          </a>
+        )}
       </div>
       <figure class="work-portrait">
         <img
@@ -136,14 +135,17 @@ const headlineSentences = brand.heroHeadline.split(/(?<=\.) /);
         <div>
           <p class="section-label">Keep in touch</p>
           <h2 id="connect-heading">Let’s compare notes.</h2>
+          {home.availability && <p>{home.availability}</p>}
         </div>
         <div class="connect-links">
-          <a href={linkedin} rel="me noreferrer">
-            Say hello on LinkedIn <span aria-hidden="true">↗</span>
-          </a>
-          <a href={github} rel="me noreferrer">
-            Follow along on GitHub <span aria-hidden="true">↗</span>
-          </a>
+          {home.profiles.map((profile) => (
+            <a href={'/r/social/' + profile.platform} rel="me noreferrer">
+              {profile.platform === 'linkedin'
+                ? 'Say hello on ' + profile.label
+                : 'Follow along on ' + profile.label}{' '}
+              <span aria-hidden="true">↗</span>
+            </a>
+          ))}
         </div>
       </div>
     </section>

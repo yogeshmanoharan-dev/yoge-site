@@ -1,0 +1,94 @@
+---
+import { env } from 'cloudflare:workers';
+import { actions } from 'astro:actions';
+import { z } from 'zod';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { dateLabel, type MessageRow } from '../../../lib/admin/audience';
+const id = z.uuid().safeParse(Astro.params.id);
+if (!id.success) return new Response('Message not found.', { status: 404 });
+let error = '';
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  form.set('entity', 'messages');
+  form.set('id', id.data);
+  const result = await Astro.callAction(actions.admin.audience, form);
+  if (result.error) {
+    error =
+      result.error.code === 'BAD_REQUEST'
+        ? 'Confirm the action and try again.'
+        : 'Could not save the change.';
+    Astro.response.status = result.error.status;
+  } else
+    return Astro.redirect(
+      form.get('operation') === 'delete'
+        ? '/admin/messages?done=deleted'
+        : '/admin/messages/' + id.data + '?done=saved',
+      303,
+    );
+}
+const message = await env.DB.prepare(
+  'SELECT id,name,email,subject,body,status,created_at FROM messages WHERE id=?',
+)
+  .bind(id.data)
+  .first<MessageRow>();
+if (!message) return new Response('Message not found.', { status: 404 });
+---
+
+<AdminLayout
+  title={message.subject || 'Contact message'}
+  section="messages"
+  notice={Astro.url.searchParams.get('done') === 'saved' ? 'Message status saved.' : undefined}
+>
+  <p>
+    <a href="/admin/messages">Back to messages</a>
+  </p>
+  <p>
+    {message.name} ·{' '}
+    <a
+      href={
+        'mailto:' +
+        encodeURIComponent(message.email) +
+        '?subject=' +
+        encodeURIComponent('Re: ' + message.subject)
+      }
+    >
+      Reply via email
+    </a>
+    <br />
+    <span class="admin-muted">
+      {dateLabel(message.created_at)} IST · {message.status}
+    </span>
+  </p>
+  <div class="admin-prose admin-panel">{message.body}</div>
+  {error && (
+    <p class="admin-error" role="alert">
+      {error}
+    </p>
+  )}
+  <form class="admin-actions" method="post">
+    {message.status !== 'read' && (
+      <button name="operation" value="read">
+        Mark as read
+      </button>
+    )}
+    {message.status !== 'archived' && (
+      <button name="operation" value="archived">
+        Archive
+      </button>
+    )}
+  </form>
+  <details>
+    <summary>Delete message</summary>
+    <form method="post">
+      <label>
+        <input type="checkbox" name="confirm" value="yes" required /> Permanently delete this
+        message
+      </label>
+      <p>
+        <button name="operation" value="delete">
+          Delete message
+        </button>
+      </p>
+    </form>
+  </details>
+</AdminLayout>

@@ -1,0 +1,21 @@
+---
+import { pageSize } from '../../lib/admin/audience';
+interface Props {
+  page: number;
+  count: number;
+}
+const { page, count } = Astro.props;
+function link(n: number) {
+  const u = new URL(Astro.url);
+  u.searchParams.set('page', String(n));
+  return u.pathname + u.search;
+}
+---
+
+{(page > 1 || count > pageSize) && (
+  <nav class="admin-actions admin-pages" aria-label="Page navigation">
+    {page > 1 && <a href={link(page - 1)}>Previous page</a>}
+    <span>Page {page}</span>
+    {count > pageSize && <a href={link(page + 1)}>Next page</a>}
+  </nav>
+)}

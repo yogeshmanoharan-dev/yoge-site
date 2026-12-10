@@ -1,0 +1,36 @@
+---
+import { markdownBlocks } from '../../lib/admin/markdown';
+import EditorMarkdownLine from './EditorMarkdownLine.astro';
+interface Props {
+  source: string;
+}
+---
+
+<section class="editor-preview" id="markdown-preview" aria-labelledby="preview-title">
+  <h2 id="preview-title">Markdown preview</h2>
+  {Astro.props.source.trim() ? (
+    markdownBlocks(Astro.props.source).map((block) =>
+      block.type === 'code' ? (
+        <pre><code>{block.lines.join('\n')}</code></pre>
+      ) : block.type === 'heading' ? (
+        <h3>
+          <EditorMarkdownLine text={block.lines[0] ?? ''} />
+        </h3>
+      ) : block.type === 'list' ? (
+        <ul>
+          {block.lines.map((line) => (
+            <li>
+              <EditorMarkdownLine text={line} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>
+          <EditorMarkdownLine text={block.lines.join(' ')} />
+        </p>
+      ),
+    )
+  ) : (
+    <p>Enter some text in the body to preview it here.</p>
+  )}
+</section>

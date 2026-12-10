@@ -1,0 +1,77 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { dateLabel } from '../../lib/admin/audience';
+const [counts, downloads, clicks] = await env.DB.batch<Record<string, string | number>>([
+  env.DB.prepare(
+    "SELECT (SELECT count(*) FROM messages WHERE status='new') AS messages,(SELECT count(*) FROM subscribers WHERE status<>'unsubscribed') AS subscribers",
+  ),
+  ...['resource_download', 'outbound_social'].map((event) =>
+    env.DB.prepare(
+      "SELECT ref, SUM(count) AS total FROM events_daily WHERE day BETWEEN date('now','-29 days') AND date('now') AND event=? GROUP BY ref ORDER BY total DESC,ref LIMIT 5",
+    ).bind(event),
+  ),
+]);
+if (!counts?.results[0] || !downloads || !clicks) throw new Error('Dashboard totals unavailable.');
+const totals = counts.results[0];
+const previous = Astro.locals.admin!.lastLogin;
+---
+
+<AdminLayout title="Overview">
+  <p class="admin-muted">
+    {previous ? 'Previous sign-in: ' + dateLabel(previous) + ' IST' : 'This is your first sign-in.'}
+  </p>
+  <dl class="admin-metrics">
+    <div>
+      <dt>
+        <a href="/admin/messages">New messages</a>
+      </dt>
+      <dd>{Number(totals.messages)}</dd>
+    </div>
+    <div>
+      <dt>
+        <a href="/admin/subscribers">Subscribers and pending signups</a>
+      </dt>
+      <dd>{Number(totals.subscribers)}</dd>
+    </div>
+  </dl>
+  <div class="admin-columns">
+    {[
+      { title: 'Resource downloads', data: downloads, empty: 'No downloads in the last 30 days.' },
+      { title: 'Social link clicks', data: clicks, empty: 'No social clicks in the last 30 days.' },
+    ].map((group) => (
+      <section class="admin-panel">
+        <h2>{group.title}</h2>
+        {group.data.results.length ? (
+          <>
+            <p class="admin-muted">Last 30 days</p>
+            <ol>
+              {group.data.results.map((row) => (
+                <li>
+                  {String(row.ref)} · {Number(row.total)}
+                </li>
+              ))}
+            </ol>
+          </>
+        ) : (
+          <p>{group.empty}</p>
+        )}
+      </section>
+    ))}
+  </div>
+  <section class="admin-panel">
+    <h2>Quick links</h2>
+    <p class="admin-actions">
+      <a href="/admin/social-links">Edit social links</a>
+      <a href="/admin/projects/new">Add a project</a>
+      <a href="/admin/settings">Edit homepage copy</a>
+    </p>
+  </section>
+  <section class="admin-panel">
+    <h2>Database usage</h2>
+    <p>
+      Check rows read, rows written, and storage in the{' '}
+      <a href="https://dash.cloudflare.com/?to=/:account/workers/d1">Cloudflare D1 dashboard</a>.
+    </p>
+  </section>
+</AdminLayout>

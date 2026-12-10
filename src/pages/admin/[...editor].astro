@@ -1,0 +1,184 @@
+---
+import { actions } from 'astro:actions';
+import { env } from 'cloudflare:workers';
+import { z } from 'zod';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import EditorForm from '../../components/admin/EditorForm.astro';
+import EditorList from '../../components/admin/EditorList.astro';
+import Button from '../../components/ui/Button.astro';
+import { editorDefinitions, rowLabel, type EditorRow } from '../../lib/admin/editor-fields';
+import { parseEditorRoute } from '../../lib/admin/editor-route';
+import { getRecord, getSettings, listRecords } from '../../lib/admin/content';
+import '../../styles/admin-editors.css';
+
+const route = parseEditorRoute(Astro.params.editor ?? '');
+const missing = () => new Response('This dashboard page could not be found.', { status: 404 });
+if (!route) return missing();
+if (!['GET', 'HEAD', 'POST'].includes(Astro.request.method))
+  return new Response('Method not allowed.', {
+    status: 405,
+    headers: { Allow: 'GET, HEAD, POST' },
+  });
+const { section, mode, base, id, parentId } = route;
+const definition = editorDefinitions[section];
+const parent = parentId ? await getRecord(env.DB, 'projects', parentId) : null;
+if (parentId && !parent) return missing();
+const record = id ? await getRecord(env.DB, section, id, parentId) : null;
+if (id && !record) return missing();
+const backUrl = parentId ? '/admin/projects/' + parentId + '#updates' : base;
+const isEditor = mode === 'new' || mode === 'edit' || mode === 'settings';
+const isPost = Astro.request.method === 'POST';
+let values: EditorRow = record ?? {};
+if (section === 'settings') values = await getSettings(env.DB);
+let errors: Record<string, string> = {};
+let preview = false;
+if (isPost) {
+  let input: FormData;
+  try {
+    input = await Astro.request.formData();
+  } catch {
+    return new Response('Unable to read the submitted form.', { status: 400 });
+  }
+  const intent = input.get('intent');
+  const editorIntent =
+    isEditor &&
+    (intent === 'save' ||
+      (intent === 'preview' && (section === 'now' || section === 'project-updates')));
+  const deleteIntent = mode === 'delete' && intent === 'delete';
+  const orderIntent =
+    mode === 'list' && section === 'social-links' && (intent === 'move' || intent === 'reorder');
+  if (!editorIntent && !deleteIntent && !orderIntent)
+    return new Response('Unsupported change.', { status: 400 });
+  input.set('section', section);
+  if (id) input.set('id', id);
+  else if (intent !== 'move') input.delete('id');
+  if (parentId) input.set('project_id', parentId);
+  else input.delete('project_id');
+  if (isEditor) {
+    values = {};
+    for (const group of definition.groups)
+      for (const field of group.fields) {
+        const value = input.get(field.name);
+        values[field.name] = typeof value === 'string' ? value : '';
+      }
+  }
+  if (intent === 'preview') {
+    const markdown = z
+      .string()
+      .max(50000, 'Preview up to 50,000 characters at once.')
+      .safeParse(values.body_md);
+    if (markdown.success) preview = true;
+    else {
+      errors = { body_md: markdown.error.issues[0]?.message ?? 'Check the Markdown body.' };
+      Astro.response.status = 422;
+    }
+  } else {
+    const result = await Astro.callAction(actions.admin.content, input);
+    if (result.error) {
+      errors = { _form: result.error.message };
+      Astro.response.status = result.error.status;
+    } else if (!result.data.ok) {
+      errors = result.data.errors;
+      Astro.response.status = result.data.status;
+    } else {
+      if (intent === 'delete')
+        return Astro.redirect(
+          parentId
+            ? '/admin/projects/' + parentId + '?change=deleted#updates'
+            : base + '?change=deleted',
+          303,
+        );
+      if (orderIntent) return Astro.redirect(base + '?change=reordered', 303);
+      const target = section === 'settings' ? base : base + '/' + result.data.id;
+      return Astro.redirect(target + '?change=' + (mode === 'new' ? 'created' : 'saved'), 303);
+    }
+  }
+}
+const rows = mode === 'list' ? await listRecords(env.DB, section, parentId) : [];
+const updates =
+  section === 'projects' && mode === 'edit' && id
+    ? await listRecords(env.DB, 'project-updates', id)
+    : [];
+const title =
+  mode === 'list' || mode === 'settings'
+    ? definition.plural
+    : mode === 'new'
+      ? 'Add ' + definition.singular
+      : mode === 'delete'
+        ? 'Delete ' + definition.singular
+        : 'Edit ' + definition.singular;
+const notices = new Map([
+  ['saved', 'Changes saved.'],
+  ['created', 'Item created.'],
+  ['deleted', 'Item deleted.'],
+  ['reordered', 'Social links reordered.'],
+]);
+const notice = isPost ? undefined : notices.get(Astro.url.searchParams.get('change') ?? '');
+const fieldNames = new Set(
+  definition.groups.flatMap((group) => group.fields.map((field) => field.name)),
+);
+---
+
+<AdminLayout title={title} section={parentId ? 'projects' : section} notice={notice}>
+  {parent && (
+    <p class="editor-back">
+      <a href={backUrl}>Back to {rowLabel('projects', parent)}</a>
+    </p>
+  )}
+  {!parent && mode !== 'list' && mode !== 'settings' && (
+    <p class="editor-back">
+      <a href={base}>Back to {definition.plural.toLowerCase()}</a>
+    </p>
+  )}
+  {Object.keys(errors).length > 0 && (
+    <section class="editor-error-summary" role="alert" aria-labelledby="error-heading">
+      <h2 id="error-heading">This change could not be saved</h2>
+      <ul>
+        {Object.entries(errors).map(([field, message]) => (
+          <li>
+            {isEditor && fieldNames.has(field) ? (
+              <a href={'#field-' + field}>{message}</a>
+            ) : (
+              message
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+  {mode === 'list' && <EditorList section={section} rows={rows} base={base} />}
+  {isEditor && (
+    <EditorForm
+      section={section}
+      values={values}
+      errors={errors}
+      creating={mode === 'new'}
+      dirty={isPost}
+      preview={preview}
+      cancelHref={backUrl}
+      deleteHref={mode === 'edit' ? base + '/' + id + '/delete' : undefined}
+    />
+  )}
+  {section === 'projects' && mode === 'edit' && (
+    <EditorList
+      section="project-updates"
+      rows={updates}
+      base={base + '/' + id + '/updates'}
+      nested
+    />
+  )}
+  {mode === 'delete' && record && (
+    <section class="editor-confirm">
+      <p>
+        Delete <strong>{rowLabel(section, record)}</strong> from {definition.plural.toLowerCase()}?
+      </p>
+      {section === 'projects' && <p>Deleting a project also deletes its update history.</p>}
+      <form method="post" class="admin-actions">
+        <Button type="submit" name="intent" value="delete">
+          Delete {definition.singular}
+        </Button>
+        <a href={base + '/' + id}>Keep {definition.singular}</a>
+      </form>
+    </section>
+  )}
+</AdminLayout>
