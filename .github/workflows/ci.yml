@@ -40,6 +40,21 @@ jobs:
       - run: npm run build
       - run: npm run test:backend
       - run: node tests/integration/backend.mjs
+      - run: node tests/integration/admin.mjs
+      - name: Install Chromium for dashboard checks
+        if: matrix.os == 'ubuntu-latest'
+        run: npx playwright install --with-deps chromium
+      - name: Check the dashboard in Chromium
+        if: matrix.os == 'ubuntu-latest'
+        run: npm run test:admin:browser
+      - name: Upload dashboard screenshots
+        if: matrix.os == 'ubuntu-latest' && !cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: admin-browser
+          path: test-results/admin-browser/
+          if-no-files-found: ignore
+          retention-days: 7
       - run: npm run test:production
       - name: Report production dependency audit
         if: matrix.os == 'ubuntu-latest'

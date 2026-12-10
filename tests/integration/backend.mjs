@@ -1,62 +1,28 @@
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-import { readFile, readdir } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
-
-// Use Wrangler's installed simulator version even if npm also installs a second
-// Miniflare version for the Astro adapter.
-const require = createRequire(import.meta.url);
-const { Miniflare, convertV4MiniflareOptions } = createRequire(require.resolve('wrangler'))(
-  'miniflare',
-);
-const serverRoot = resolve('dist/server');
-const config = JSON.parse(await readFile(join(serverRoot, 'wrangler.json'), 'utf8'));
-assert.equal(config.vars.APP_ENV, 'local', 'Run npm run build before this local integration test.');
-const entry = config.main;
-const paths = [
-  entry,
-  ...(await readdir(serverRoot, { recursive: true })).filter(
-    (path) => path.endsWith('.mjs') && path !== entry,
-  ),
-];
-const origin = 'http://localhost:4321';
+import { readFile } from 'node:fs/promises';
+import { createWorker, migrateTestDatabase, origin } from './worker-runtime.mjs';
 const verifiedSiteKey = '1x00000000000000000000AA';
 const verifiedSecret = '1x0000000000000000000000000000000AA';
 let verifications = 0;
-const runtime = new Miniflare(
-  convertV4MiniflareOptions({
-    modulesRoot: serverRoot,
-    modules: paths.map((path) => ({ type: 'ESModule', path: join(serverRoot, path) })),
-    compatibilityDate: config.compatibility_date,
-    compatibilityFlags: config.compatibility_flags,
-    cf: false,
-    d1Databases: ['DB'],
-    assets: {
-      directory: resolve(serverRoot, config.assets.directory),
-      binding: 'ASSETS',
-      routerConfig: { has_user_worker: true },
-    },
-    bindings: {
-      APP_ENV: 'local',
-      PUBLIC_SITE_URL: origin,
-      IP_HASH_SECRET: 'isolated-local-integration-key-32bytes',
-      TURNSTILE_SITE_KEY: verifiedSiteKey,
-      TURNSTILE_SECRET_KEY: verifiedSecret,
-      NEWSLETTER_EMAILS_ENABLED: 'false',
-    },
-    outboundService: async (request) => {
-      assert.equal(request.url, 'https://challenges.cloudflare.com/turnstile/v0/siteverify');
-      assert.equal(request.method, 'POST');
-      const fields = await request.formData();
-      assert.equal(fields.get('secret'), verifiedSecret);
-      verifications++;
-      return Response.json(
-        fields.get('response') === 'local-widget-response'
-          ? { success: true, hostname: 'example.com' }
-          : { success: false, 'error-codes': ['invalid-input-response'] },
-      );
-    },
-  }),
+const runtime = await createWorker(
+  {
+    IP_HASH_SECRET: 'isolated-local-integration-key-32bytes',
+    TURNSTILE_SITE_KEY: verifiedSiteKey,
+    TURNSTILE_SECRET_KEY: verifiedSecret,
+    NEWSLETTER_EMAILS_ENABLED: 'false',
+  },
+  async (request) => {
+    assert.equal(request.url, 'https://challenges.cloudflare.com/turnstile/v0/siteverify');
+    assert.equal(request.method, 'POST');
+    const fields = await request.formData();
+    assert.equal(fields.get('secret'), verifiedSecret);
+    verifications++;
+    return Response.json(
+      fields.get('response') === 'local-widget-response'
+        ? { success: true, hostname: 'example.com' }
+        : { success: false, 'error-codes': ['invalid-input-response'] },
+    );
+  },
 );
 const get = (path, options) =>
   runtime.dispatchFetch(origin + path, { redirect: 'manual', ...options });
@@ -87,17 +53,7 @@ try {
   const db = await runtime.getD1Database('DB');
   const healthBefore = await get('/api/health');
   assert.equal(healthBefore.status, 503);
-  const migrations = (await readdir('migrations')).filter((path) => path.endsWith('.sql')).sort();
-  for (const filename of migrations) {
-    const sql = await readFile(join('migrations', filename), 'utf8');
-    await db.batch(
-      sql
-        .split('--> statement-breakpoint')
-        .map((part) => part.trim())
-        .filter(Boolean)
-        .map((part) => db.prepare(part)),
-    );
-  }
+  await migrateTestDatabase(db);
   const health = await get('/api/health');
   assert.equal(health.status, 200);
   const healthBody = await health.json();
