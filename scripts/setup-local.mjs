@@ -3,6 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 const file = '.dev.vars';
 const existing = existsSync(file) ? readFileSync(file, 'utf8') : '';
 const defaults = {
+  SESSION_SECRET: randomBytes(32).toString('hex'),
   IP_HASH_SECRET: randomBytes(32).toString('hex'),
   TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
   TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',

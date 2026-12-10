@@ -1,0 +1,52 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Button from '../../components/ui/Button.astro';
+import { env } from 'cloudflare:workers';
+import { getAdminConfig } from '../../lib/admin/auth';
+const configured = !!getAdminConfig(env);
+---
+
+<BaseLayout
+  title="Dashboard sign-in — Yoge"
+  description="Sign in to Yoge’s private website dashboard."
+>
+  <main id="main-content" tabindex="-1">
+    <a href="/" class="identity">
+      Yoge
+    </a>
+    <div class="login">
+      <p class="label">Website administration</p>
+      <h1>Dashboard sign-in</h1>
+      {configured ? (
+        <Button href="/admin/start">Sign in with GitHub</Button>
+      ) : (
+        <p role="status">GitHub sign-in is being configured.</p>
+      )}
+    </div>
+  </main>
+</BaseLayout>
+<style>
+  main {
+    width: min(100% - 2 * var(--gutter), 52rem);
+    margin: auto;
+    padding-block: clamp(2rem, 6vw, 4rem);
+  }
+  .identity {
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 2rem;
+  }
+  .login {
+    margin-top: clamp(3rem, 12vh, 8rem);
+    border-top: 1px solid var(--rule);
+    padding-block: var(--space-8);
+  }
+  .label {
+    color: var(--ink-muted);
+    font: 500 var(--type-label)/1.5 var(--font-mono);
+  }
+  h1 {
+    font: normal clamp(2.75rem, 8vw, 5.5rem)/1.05 var(--font-display);
+    margin: 0.4em 0 0.6em;
+  }
+</style>
