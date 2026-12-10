@@ -80,4 +80,9 @@ that its article collection is empty because the guide is preview-only.
 The local copies of hosted screenshots and measurements are under
 `test-results/public-preview/`. The reproducible fixture-based checks run in
 [GitHub Actions](https://github.com/yogeshmanoharan-dev/yoge-site/actions/workflows/ci.yml).
+The first Linux run moved to Ubuntu 26.04 and its package sources lacked
+fonts requested by Playwright's system installer. CI now pins Ubuntu 24.04
+and installs the pinned Playwright browser on the hosted image.
+[Initial run](https://github.com/yogeshmanoharan-dev/yoge-site/actions/runs/48624024628)
+and [Ubuntu 24.04 runner contents](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md).
 The next approval is Yoge's phone and laptop review before the Phase 6 hero.
