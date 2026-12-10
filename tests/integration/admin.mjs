@@ -314,7 +314,9 @@ try {
     seo_title: 'Local test',
     seo_description: 'Local description.',
   };
+  assert.doesNotMatch(await (await get('/about')).text(), /Local about note\./);
   await save('/admin/settings', settings);
+  assert.match(await (await get('/about')).text(), /Local about note\./);
   assert.match(await (await get('/')).text(), /Homepage integration marker\./);
   assert.match(await html('/admin/settings'), /Homepage integration marker\./);
   const message = '/admin/messages/' + messageId;
@@ -345,7 +347,7 @@ try {
   const archive = await html('/admin/audit');
   assert.match(archive, /social_links/);
   console.log(
-    'PASS saved settings appear on the public homepage; inbox transitions, confirmed deletion, subscriber filtering, CSV export and audit history work.',
+    'PASS saved settings refresh the public homepage and About page; inbox transitions, confirmed deletion, subscriber filtering, CSV export and audit history work.',
   );
 
   for (const [section, id] of Object.entries(recordIds).reverse())

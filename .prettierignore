@@ -7,6 +7,7 @@ dist/
 coverage/
 playwright-report/
 test-results/
+.lighthouseci/
 worker-configuration.d.ts
 package-lock.json
 # Preserve the supplied specification and its verbatim agent rules.

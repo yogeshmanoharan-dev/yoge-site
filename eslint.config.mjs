@@ -8,6 +8,8 @@ export default [
     ignores: [
       '.astro/**',
       '.cache/**',
+      '.lighthouseci/**',
+      'test-results/**',
       '.tools/**',
       '.wrangler/**',
       'dist/**',
@@ -20,6 +22,14 @@ export default [
   ...astro.configs.recommended,
   {
     files: ['**/*.{js,mjs,ts,tsx,astro}'],
-    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+    languageOptions: {
+      globals: {
+        ...globals.node,
+        ...globals.browser,
+        __YOGE_ENV__: 'readonly',
+        __YOGE_UPDATED__: 'readonly',
+        __YOGE_CARDS__: 'readonly',
+      },
+    },
   },
 ];

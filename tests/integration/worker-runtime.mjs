@@ -10,7 +10,7 @@ const { Miniflare, convertV4MiniflareOptions } = createRequire(require.resolve('
 );
 export const origin = 'http://localhost:4321';
 
-export async function createWorker(bindings, outboundService) {
+export async function createWorker(bindings, outboundService, assetDirectory) {
   const serverRoot = resolve('dist/server');
   const config = JSON.parse(await readFile(join(serverRoot, 'wrangler.json'), 'utf8'));
   assert.equal(config.vars.APP_ENV, 'local', 'Run npm run build before local integration tests.');
@@ -29,8 +29,10 @@ export async function createWorker(bindings, outboundService) {
       cf: false,
       d1Databases: ['DB'],
       assets: {
-        directory: resolve(serverRoot, config.assets.directory),
+        directory: assetDirectory ?? resolve(serverRoot, config.assets.directory),
         binding: 'ASSETS',
+        run_worker_first: config.assets.run_worker_first,
+        assetConfig: { html_handling: config.assets.html_handling },
         routerConfig: { has_user_worker: true },
       },
       bindings: { APP_ENV: 'local', PUBLIC_SITE_URL: origin, ...bindings },

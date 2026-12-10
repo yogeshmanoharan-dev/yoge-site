@@ -1,0 +1,52 @@
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { existsSync } from 'node:fs';
+import { readdir, readFile, mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { chromium } from 'playwright';
+import { startPublicFixture, pagePaths } from './public-fixture.mjs';
+const cli = join(
+  dirname(createRequire(import.meta.url).resolve('@lhci/cli/package.json')),
+  'src/cli.js',
+);
+const site = await startPublicFixture();
+const chrome = chromium.executablePath();
+function lhci(args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [cli, ...args], {
+      stdio: 'inherit',
+      env: { ...process.env, ...(existsSync(chrome) ? { CHROME_PATH: chrome } : {}) },
+    });
+    child.on('error', reject);
+    child.on('exit', (code) =>
+      code === 0 ? resolve() : reject(Error('Lighthouse CI exited ' + code)),
+    );
+  });
+}
+try {
+  const urls = pagePaths.filter((path) => !['/404', '/500'].includes(path));
+  await lhci(['collect', ...urls.map((path) => '--url=' + site.origin + path)]);
+  const files = (await readdir('.lighthouseci')).filter((f) => /^lhr-.*\.json$/.test(f));
+  const scores = [];
+  for (const file of files) {
+    const report = JSON.parse(await readFile(join('.lighthouseci', file), 'utf8'));
+    if (new URL(report.requestedUrl).origin !== site.origin) continue;
+    scores.push({
+      path: new URL(report.requestedUrl).pathname,
+      performance: Math.round(report.categories.performance.score * 100),
+      accessibility: Math.round(report.categories.accessibility.score * 100),
+      bestPractices: Math.round(report.categories['best-practices'].score * 100),
+      seo: Math.round(report.categories.seo.score * 100),
+      lcpMs: Math.round(report.audits['largest-contentful-paint'].numericValue),
+      cls: report.audits['cumulative-layout-shift'].numericValue,
+    });
+  }
+  if (scores.length !== urls.length)
+    throw Error('Missing Lighthouse page results: ' + scores.length);
+  console.table(scores);
+  await mkdir('test-results/public-pages', { recursive: true });
+  await writeFile('test-results/public-pages/lighthouse.json', JSON.stringify(scores, null, 2));
+  await lhci(['assert']);
+} finally {
+  await site.close();
+}
