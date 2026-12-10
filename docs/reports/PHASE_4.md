@@ -51,6 +51,24 @@ the encrypted setting was saved.
 npx wrangler d1 execute yoge-site-preview --env preview --config wrangler.jsonc --remote --command "SELECT at, action FROM audit_log WHERE actor='355642230' AND action='login' ORDER BY at DESC LIMIT 1" --json
 ```
 
-Yoge can review the two profiles and add another public profile in the
-[preview social editor](https://yoge-site-preview.yoge-site.workers.dev/admin/social-links).
+Yoge supplied his Instagram and YouTube URLs. Both were added through the
+authenticated dashboard, alongside GitHub and LinkedIn. The preview homepage
+showed both new links under **Keep in touch**. Each returned HTTP `302` with
+the exact supplied destination. The `HEAD` requests leave click counts intact.
+
+```powershell
+curl.exe --silent --show-error --head --output NUL --write-out 'Instagram %{http_code} %{redirect_url}' https://yoge-site-preview.yoge-site.workers.dev/r/social/instagram
+# Instagram 302 https://www.instagram.com/yogeshmanoharan_ai/
+curl.exe --silent --show-error --head --output NUL --write-out 'YouTube %{http_code} %{redirect_url}' https://yoge-site-preview.yoge-site.workers.dev/r/social/youtube
+# YouTube 302 https://www.youtube.com/@Yogeshmanoharan_ai
+```
+
+The database recorded a `create` action by the owner and `is_published = 1`
+for each profile. [Preview homepage](https://yoge-site-preview.yoge-site.workers.dev/#connect)
+and [profile editor](https://yoge-site-preview.yoge-site.workers.dev/admin/social-links).
+
+```powershell
+npx wrangler d1 execute yoge-site-preview --env preview --config wrangler.jsonc --remote --command "SELECT s.platform, s.is_published, a.action FROM social_links AS s JOIN audit_log AS a ON a.entity_id=s.id AND a.entity='social_links' WHERE a.actor='355642230' AND s.platform IN ('instagram','youtube') ORDER BY s.platform, a.at" --json
+```
+
 Phase 5 begins after Yoge approves this dashboard.
