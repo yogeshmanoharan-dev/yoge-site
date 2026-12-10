@@ -6,11 +6,12 @@ folded-paper sculpture, a Cloudflare backend, and a private admin dashboard.
 
 ## Current status
 
-**Phase 4 — private dashboard.** Yoge can manage site copy, social profiles,
-projects, content, resources, monthly updates, reviews, messages and subscribers.
-GitHub sign-in checks the numeric owner ID. The homepage reads approved copy
-and published profile links from D1. Newsletter signups stay pending while email
-delivery is disabled. [Preview dashboard](https://yoge-site-preview.yoge-site.workers.dev/admin)
+**Phase 5 — public pages and content.** Visitors can read the
+[AI Lab guide](https://yoge-site-preview.yoge-site.workers.dev/articles/how-to-read-the-ai-lab),
+browse published work, and reach Yoge through the contact form or his
+[social profiles](https://yoge-site-preview.yoge-site.workers.dev/links).
+Yoge manages database content through the [private dashboard](https://yoge-site-preview.yoge-site.workers.dev/admin).
+Newsletter signups stay pending while email delivery is disabled.
 
 Preview: [yoge-site-preview.yoge-site.workers.dev](https://yoge-site-preview.yoge-site.workers.dev).
 This review site is marked `noindex`. Production has not been deployed.
@@ -38,6 +39,7 @@ and builds on Windows and Linux. See [GitHub Actions](https://github.com/yogeshm
 - [Phase 2 verification report](docs/reports/PHASE_2.md)
 - [Phase 3 verification report and hosted contact test](docs/reports/PHASE_3.md)
 - [Phase 4 dashboard checks and owner review](docs/reports/PHASE_4.md)
+- [Phase 5 public pages, test results and device review](docs/reports/PHASE_5.md)
 - [Font sources, licenses, and budgets](docs/FONTS.md)
 
 ## Product

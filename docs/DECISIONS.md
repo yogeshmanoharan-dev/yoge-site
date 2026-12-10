@@ -28,12 +28,10 @@ for Phase 0; the Phase 1 manifest will pin a checked local development dependenc
 
 ## Questions to resolve in their implementation phases
 
-1. **Admin changes and static pages (Phase 5).** The Phase 1 foundation uses
-   `output: 'server'`. Pages whose content is editable in D1 will render on demand
-   so changes can appear without a rebuild and without client JavaScript. MDX
-   articles and other Git-owned content can explicitly prerender. Finalize shared
-   navigation/footer behavior in Phase 5; static HTML cannot reflect D1 edits
-   without rebuilding.
+1. **Admin changes and static pages (resolved in Phase 5).** The Worker inserts
+   current D1 content into prerendered About, Contact and Content pages before
+   returning HTML. Lab, Links, Resources, Now and Home render from D1. Git-owned
+   articles, Uses and Privacy are static. See the Phase 5 decisions below.
 2. **Newsletter tokens (resolved in Phase 3).** Subscribers have separate
    indexed confirmation and unsubscribe hashes. Consuming a confirmation clears
    the hash and its expiry in the same conditional update.
@@ -203,3 +201,32 @@ browser suite uses a disposable profile and database, exercises native HTML
 forms with JavaScript disabled, and captures responsive screenshots. The
 compiled Worker integration suite separately exercises the OAuth callback.
 [Playwright releases](https://github.com/microsoft/playwright/releases).
+
+## Phase 5 — public pages and publication
+
+An ordinary link or GET filter returns a complete HTML document. Supported
+browsers add a native cross-document transition, which respects reduced motion.
+The mobile menu uses native details and summary elements, with a keyboard focus
+loop and Escape handling when scripting is available.
+[Astro view transitions](https://docs.astro.build/en/guides/view-transitions/).
+
+The Cloudflare Cache API caches unfiltered public reads for 60 seconds at the
+serving location. Dashboard saves evict the relevant URLs there. Filtered views
+read D1 directly. Updates at another edge location can take a cache lifetime
+to appear. A title or slug change uses the default share image until the next
+build generates a matching card. Preview-only articles stay out of the
+production build. [Cloudflare cache behavior](https://developers.cloudflare.com/workers/runtime-apis/cache/)
+and [Astro content collections](https://docs.astro.build/en/guides/content-collections/).
+
+Yoge approved an original guide to the six Lab statuses for preview and chose
+the contact form and social profiles for public inquiries. The form requests
+Turnstile only after interaction. A reader with scripting disabled can read
+the site, use filters and reach the published social profiles.
+[Turnstile rendering](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/).
+
+New pinned build and test tools use free commercial-use licenses. The Astro
+MDX (8.1.6) and sitemap (3.7.7) integrations carry MIT licenses. Satori
+(0.64.3), resvg-js (2.6.2) and the axe Playwright accessibility runner
+(4.14.1) use MPL-2.0. Simple Icons (16.40.0) supplies CC0 icon paths. Lighthouse CI
+(0.17.0) uses Apache-2.0. The generated share images reuse the licensed,
+self-hosted Instrument Serif font.

@@ -309,6 +309,41 @@ The **Audit log** records sign-in, sign-out and edits. **Messages** and
 **Subscribers** have separate deletion controls. Exported subscriber CSVs
 contain personal information and belong in private storage outside the repository.
 
+## Public pages and article publishing
+
+After the local build, use the following checks from the repository root.
+They create an isolated database and a temporary asset directory. Test content
+stays on the test machine.
+
+```text
+npm run build
+npm run test:public
+npm run test:public:browser
+npm run test:public:lighthouse
+npm run test:production
+```
+
+The browser check scans pages at 375 and 1280 pixels, then tests navigation,
+forms and layouts with and without JavaScript. Screenshots and the Lighthouse
+summary are written to `test-results/public-pages/`. Lighthouse runs a mobile
+audit on each content route and fails if a performance score is below 90.
+The production check builds locally and verifies the exclusion of preview
+articles, share images and review routes. Rebuild for preview before deploying.
+
+`npm run build:preview` reads only published project and resource titles from
+preview D1. It creates separate 1200 × 630 images for those titles and all
+published preview articles. A new or renamed D1 item initially uses the default
+image. Rebuild and deploy preview to replace it with its title card. At an
+approved production release, refresh its own published titles with
+`node scripts/snapshot-cards.mjs production` before building. Each environment
+uses a separate local snapshot. Articles, RSS, static sitemap and article cards
+update together on a rebuild. The project/resource sitemap reads current D1 rows.
+
+After publishing preview, run `npm run smoke -- https://yoge-site-preview.yoge-site.workers.dev`.
+Use a phone and laptop for the owner review. Try the menu, the content filters,
+the article, the social directory and a return trip from Privacy to Contact.
+See the [content guide](CONTENT_GUIDE.md) for editorial steps.
+
 ## Before launch (remaining procedures)
 
 The following procedures are planned, not yet implemented or verified:
