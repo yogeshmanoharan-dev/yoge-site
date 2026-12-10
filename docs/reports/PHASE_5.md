@@ -85,4 +85,9 @@ fonts requested by Playwright's system installer. CI now pins Ubuntu 24.04
 and installs the pinned Playwright browser on the hosted image.
 [Initial run](https://github.com/yogeshmanoharan-dev/yoge-site/actions/runs/48624024628)
 and [Ubuntu 24.04 runner contents](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md).
+Browser and accessibility checks then passed. Lighthouse's standalone launcher
+could not start a sandbox for the downloaded Chromium binary. The Linux
+Lighthouse step uses the runner's Chrome Stable installation, covered by
+Ubuntu's existing browser security profile.
+[Chromium's Ubuntu sandbox notes](https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md).
 The next approval is Yoge's phone and laptop review before the Phase 6 hero.

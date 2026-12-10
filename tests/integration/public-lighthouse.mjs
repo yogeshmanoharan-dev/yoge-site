@@ -10,7 +10,7 @@ const cli = join(
   'src/cli.js',
 );
 const site = await startPublicFixture();
-const chrome = chromium.executablePath();
+const chrome = process.env.CHROME_PATH || chromium.executablePath();
 function lhci(args) {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [cli, ...args], {

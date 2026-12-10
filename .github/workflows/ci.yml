@@ -53,6 +53,8 @@ jobs:
         run: npm run test:public:browser
       - name: Measure mobile performance
         if: runner.os == 'Linux'
+        env:
+          CHROME_PATH: /opt/google/chrome/chrome
         run: npm run test:public:lighthouse
       - name: Upload public page screenshots and measurements
         if: runner.os == 'Linux' && !cancelled()
