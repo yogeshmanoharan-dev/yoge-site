@@ -6,11 +6,11 @@ folded-paper sculpture, a Cloudflare backend, and a private admin dashboard.
 
 ## Current status
 
-**Phase 3 — database and backend.** The preview D1 database has the 14-table
-schema, approved site copy and two verified social profiles. The backend includes
-contact and newsletter actions, indexed queries for published content, a database
-health endpoint, tracked redirects and daily retention cleanup. Newsletter
-signups are stored as pending while email delivery is disabled.
+**Phase 4 — private dashboard.** Yoge can manage site copy, social profiles,
+projects, content, resources, monthly updates, reviews, messages and subscribers.
+GitHub sign-in checks the numeric owner ID. The homepage reads approved copy
+and published profile links from D1. Newsletter signups stay pending while email
+delivery is disabled. [Preview dashboard](https://yoge-site-preview.yoge-site.workers.dev/admin)
 
 Preview: [yoge-site-preview.yoge-site.workers.dev](https://yoge-site-preview.yoge-site.workers.dev).
 This review site is marked `noindex`. Production has not been deployed.
@@ -37,6 +37,7 @@ and builds on Windows and Linux. See [GitHub Actions](https://github.com/yogeshm
 - [Phase 1 verification report](docs/reports/PHASE_1.md)
 - [Phase 2 verification report](docs/reports/PHASE_2.md)
 - [Phase 3 verification report and hosted contact test](docs/reports/PHASE_3.md)
+- [Phase 4 dashboard checks and owner review](docs/reports/PHASE_4.md)
 - [Font sources, licenses, and budgets](docs/FONTS.md)
 
 ## Product

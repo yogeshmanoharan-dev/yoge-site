@@ -188,3 +188,18 @@ project repositories provide the maintenance checks for this phase.
 Wrangler applies the checked-in Drizzle SQL. Production remains gated on
 Yoge's explicit “yes, deploy”. See the [D1 migration reference](https://developers.cloudflare.com/d1/reference/migrations/)
 and [Drizzle D1 guide](https://orm.drizzle.team/docs/get-started/d1-new).
+
+## Phase 4 — dashboard authentication and tests
+
+The specification named Arctic for OAuth. Its maintainer deprecated the package
+in July 2026. The Worker uses the GitHub authorization code flow with S256 PKCE
+and its built-in Fetch and Web Crypto APIs. Signed state ties the callback to a
+short-lived browser cookie. The sole allowlisted account is the verified owner
+of this site's GitHub repository. [Arctic maintainer's notice](https://github.com/pilcrowonpaper/arctic)
+and [GitHub OAuth documentation](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps).
+
+Playwright 1.65.1 (Apache-2.0) is pinned as a development dependency. The
+browser suite uses a disposable profile and database, exercises native HTML
+forms with JavaScript disabled, and captures responsive screenshots. The
+compiled Worker integration suite separately exercises the OAuth callback.
+[Playwright releases](https://github.com/microsoft/playwright/releases).

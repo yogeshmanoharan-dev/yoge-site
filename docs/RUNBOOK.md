@@ -276,11 +276,43 @@ contact and newsletter backend for the selected environment. Font files,
 provenance hashes, and OFL licenses are under
 `public/fonts/`; usage and budget details are in `docs/FONTS.md`.
 
+## Private dashboard
+
+The preview OAuth app is **Yoge Admin Preview**, owned by
+`yogeshmanoharan-dev`. Its exact callback is
+`https://yoge-site-preview.yoge-site.workers.dev/admin/callback`. GitHub's
+authorization grants access to the public identity needed to check the numeric
+owner ID. The Worker discards the access token after requesting that identity.
+
+Store `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and a random `SESSION_SECRET`
+of at least 32 characters as encrypted secrets on **yoge-site-preview**.
+`ADMIN_GITHUB_USER_IDS` in `wrangler.jsonc` contains the verified numeric ID.
+To check setup, list the secret names with
+`npx wrangler secret list --env preview --config wrangler.jsonc`, then open
+the [preview dashboard](https://yoge-site-preview.yoge-site.workers.dev/admin).
+If GitHub asks to confirm the app, check that the name is **Yoge Admin Preview**.
+
+For a real local GitHub login, use a separate OAuth app with callback
+`http://localhost:4321/admin/callback` and place its client ID and secret in the
+ignored `.dev.vars` file. Run `npm run setup:local` to generate the local
+session signing secret. Automated tests run against an isolated database with a
+simulated GitHub provider and do not need a registered local app.
+
+Sessions expire after seven days. Use during the second half of that window
+renews the session. **Sign out** immediately revokes the current session in D1.
+To revoke access after losing a device, remove the affected owner's ID from the
+allowlist and redeploy the affected environment. With the ID removed, existing
+sessions fail the owner check. Before restoring access, revoke the owner's
+session rows in that environment and resolve access to the GitHub account.
+
+The **Audit log** records sign-in, sign-out and edits. **Messages** and
+**Subscribers** have separate deletion controls. Exported subscriber CSVs
+contain personal information and belong in private storage outside the repository.
+
 ## Before launch (remaining procedures)
 
 The following procedures are planned, not yet implemented or verified:
 
-- Administrative access recovery and session revocation (Phase 4).
 - Monthly D1 export, Time Travel restore, and rollback rehearsal (Phases 8–9).
 - Prelaunch smoke checks across all pages, admin access and security headers (Phase 8).
 - Verify scheduled retention runs in hosted logs (Phase 8).
