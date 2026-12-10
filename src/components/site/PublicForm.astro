@@ -1,0 +1,216 @@
+---
+import { newsletterConsent } from '../../lib/validators';
+export interface Props {
+  kind: 'contact' | 'newsletter';
+  values?: Record<string, string>;
+  errors?: Record<string, string>;
+  message?: string;
+  source?: string;
+}
+const { kind, values = {}, errors = {}, message, source = '/newsletter' } = Astro.props;
+const fields: {
+  key: 'name' | 'email' | 'subject';
+  label: string;
+  type: 'email' | 'text';
+  max: number;
+}[] =
+  kind === 'contact'
+    ? [
+        { key: 'name', label: 'Name', type: 'text', max: 80 },
+        { key: 'email', label: 'Email address', type: 'email', max: 254 },
+        { key: 'subject', label: 'Subject', type: 'text', max: 120 },
+      ]
+    : [{ key: 'email', label: 'Email address', type: 'email', max: 254 }];
+---
+
+<form class="public-form" method="post" action={'/forms/' + kind} data-public-form={kind}>
+  {(message || Object.keys(errors).length > 0) && (
+    <div class="form-error" role="alert">
+      <strong>{message || 'Please check the highlighted fields.'}</strong>
+      {Object.keys(errors).length > 0 && (
+        <ul>
+          {Object.entries(errors).map(([key, issue]) => (
+            <li>
+              <a href={'#form-' + key}>{issue}</a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )}
+  {fields.map((f) => (
+    <label for={'form-' + f.key}>
+      {f.label}
+      <input
+        id={'form-' + f.key}
+        name={f.key}
+        type={f.type}
+        required
+        maxlength={f.max}
+        value={values[f.key] ?? ''}
+        autocomplete={f.key === 'subject' ? 'off' : f.key}
+        aria-invalid={errors[f.key] ? 'true' : undefined}
+        aria-describedby={errors[f.key] ? 'error-' + f.key : undefined}
+      />
+      {errors[f.key] && <small id={'error-' + f.key}>{errors[f.key]}</small>}
+    </label>
+  ))}
+  {kind === 'contact' ? (
+    <label for="form-body">
+      Message
+      <textarea
+        id="form-body"
+        name="body"
+        required
+        minlength="10"
+        maxlength="5000"
+        rows="6"
+        aria-invalid={errors.body ? 'true' : undefined}
+        aria-describedby={errors.body ? 'error-body' : 'body-hint'}
+      >{values.body??''}</textarea>
+      <small id={errors.body ? 'error-body' : 'body-hint'}>
+        {errors.body || 'At least 10 characters.'}
+      </small>
+    </label>
+  ) : (
+    <>
+      <input type="hidden" name="source" value={source} />
+      <label class="consent" for="form-consent">
+        <input
+          id="form-consent"
+          name="consent"
+          type="checkbox"
+          required
+          checked={values.consent === 'on'}
+          aria-describedby={errors.consent ? 'error-consent' : undefined}
+        />
+        <span>{newsletterConsent}</span>
+      </label>
+      {errors.consent && <small id="error-consent">{errors.consent}</small>}
+    </>
+  )}
+  <label hidden>
+    Website
+    <input tabindex="-1" name="website" autocomplete="off" />
+  </label>
+  <div class="verify-box" id="form-verification" tabindex="-1">
+    <button type="button" data-start-verification>
+      Start verification
+    </button>
+    <div data-widget></div>
+    <span role="status" data-verification-status>
+      {errors.verification ?? ''}
+    </span>
+  </div>
+  <noscript>
+    <p>
+      Cloudflare needs JavaScript to verify this form.{' '}
+      {kind === 'contact' ? 'You can send me a message' : 'You can ask to join the list'} through{' '}
+      <a href="/links">my social profiles</a>.
+    </p>
+  </noscript>
+  <button class="solid-link" type="submit">
+    {kind === 'contact' ? 'Send message' : 'Join the newsletter'}
+    <span aria-hidden="true">↗</span>
+  </button>
+  <p class="form-privacy">
+    <a href="/privacy">How your details are used</a>
+  </p>
+</form>
+<script>
+  type Widget = {
+    render: (element: HTMLElement, options: Record<string, unknown>) => string;
+    reset: (id: string) => void;
+  };
+  const form = document.querySelector<HTMLFormElement>('[data-public-form]');
+  if (form) {
+    const start = form.querySelector<HTMLButtonElement>('[data-start-verification]')!;
+    const status = form.querySelector<HTMLElement>('[data-verification-status]')!;
+    const host = form.querySelector<HTMLElement>('[data-widget]')!;
+    let loading = false;
+    let widget: string | undefined;
+    async function loadVerification() {
+      if (loading || widget !== undefined) return;
+      loading = true;
+      start.disabled = true;
+      status.textContent = 'Loading verification…';
+      try {
+        const config = await fetch('/api/form-config');
+        if (!config.ok) throw Error();
+        const payload: unknown = await config.json();
+        if (
+          !payload ||
+          typeof payload !== 'object' ||
+          !('siteKey' in payload) ||
+          typeof payload.siteKey !== 'string'
+        )
+          throw Error();
+        const siteKey = payload.siteKey;
+        const api = window as Window & { turnstile?: Widget };
+        if (!api.turnstile)
+          await new Promise<void>((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+            script.onload = () => resolve();
+            script.onerror = () => {
+              script.remove();
+              reject(Error());
+            };
+            document.head.appendChild(script);
+          });
+        if (!api.turnstile) throw Error();
+        widget = api.turnstile.render(host, {
+          sitekey: siteKey,
+          action: form!.dataset.publicForm,
+          theme: 'light',
+          size: 'flexible',
+          callback: () => {
+            status.textContent = 'Verification complete.';
+          },
+          'expired-callback': () => {
+            status.textContent = 'Verification expired. Please complete it again.';
+          },
+          'error-callback': () => {
+            status.textContent =
+              'Verification could not load. Try again or use the social profiles link.';
+            start.hidden = false;
+            start.disabled = false;
+            start.textContent = 'Retry verification';
+          },
+        });
+        start.hidden = true;
+        if (status.textContent === 'Loading verification…') status.textContent = '';
+      } catch {
+        status.textContent =
+          'Verification could not load. Try again or use the social profiles link.';
+        start.disabled = false;
+      } finally {
+        loading = false;
+      }
+    }
+    start.addEventListener('click', () => {
+      if (widget !== undefined) {
+        (window as Window & { turnstile?: Widget }).turnstile?.reset(widget);
+        return;
+      }
+      void loadVerification();
+    });
+    form.addEventListener(
+      'focusin',
+      (e) => {
+        if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)
+          void loadVerification();
+      },
+      { once: true },
+    );
+    form.addEventListener('submit', (e) => {
+      if (!new FormData(form).get('cf-turnstile-response')) {
+        e.preventDefault();
+        form.querySelector<HTMLElement>('.verify-box')?.focus();
+        void loadVerification();
+        if (widget !== undefined)
+          status.textContent = 'Complete the verification to send this form.';
+      }
+    });
+  }
+</script>

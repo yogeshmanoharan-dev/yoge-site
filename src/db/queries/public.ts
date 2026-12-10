@@ -94,6 +94,23 @@ export function latestNowEntry(db: SiteDatabase) {
     .get();
 }
 
+export function listNowEntries(db: SiteDatabase) {
+  return db
+    .select()
+    .from(nowEntries)
+    .where(eq(nowEntries.isPublished, true))
+    .orderBy(desc(nowEntries.month), desc(nowEntries.id))
+    .all();
+}
+
+export function getResource(db: SiteDatabase, slug: string) {
+  return db
+    .select()
+    .from(resources)
+    .where(and(eq(resources.slug, slug), eq(resources.isPublished, true)))
+    .get();
+}
+
 export function listTestimonials(db: SiteDatabase) {
   return db
     .select()

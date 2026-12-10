@@ -1,10 +1,10 @@
 const collections: Record<string, readonly string[]> = {
   'social-links': ['/links', '/contact', '/about'],
   social: ['/links', '/contact', '/about'],
-  projects: ['/lab', '/links'],
+  projects: ['/lab', '/links', '/sitemap-content.xml'],
   'project-updates': ['/lab'],
   content: ['/content', '/links'],
-  resources: ['/resources', '/links'],
+  resources: ['/resources', '/links', '/sitemap-content.xml'],
   now: ['/now'],
   'kind-words': ['/about'],
   settings: ['/about', '/links', '/contact', '/newsletter'],

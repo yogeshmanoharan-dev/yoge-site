@@ -1,0 +1,35 @@
+---
+import { env } from 'cloudflare:workers';
+import { getDb } from '../db/client';
+import { listNowEntries } from '../db/queries/public';
+import { displayDate } from '../lib/publication';
+import Page from '../layouts/PageLayout.astro';
+import Intro from '../components/site/PageIntro.astro';
+import Empty from '../components/site/EmptyCollection.astro';
+import Markdown from '../components/site/MarkdownBody.astro';
+const entries = await listNowEntries(getDb(env.DB));
+const description = 'Dated notes on what Yoge is focused on.';
+---
+
+<Page title="Now — Yoge" {description} crumbs={[{ label: 'Now', href: '/now' }]}>
+  <div class="page-shell inner-page">
+    <Intro title="Now" {description} />
+    {entries.length ? (
+      entries.map((e) => (
+        <section class="split-essay">
+          <h2>
+            <time datetime={e.month}>{displayDate(e.month, true)}</time>
+          </h2>
+          <Markdown source={e.bodyMd} />
+        </section>
+      ))
+    ) : (
+      <Empty
+        title="Monthly notes are on their way."
+        text="Dated updates will appear here. In the meantime, you can find my work and social profiles on the links page."
+        href="/links"
+        link="Find Yoge online"
+      />
+    )}
+  </div>
+</Page>

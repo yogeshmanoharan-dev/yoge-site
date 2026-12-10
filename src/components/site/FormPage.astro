@@ -1,0 +1,48 @@
+---
+import Page from '../../layouts/PageLayout.astro';
+import Form, { type Props as FormProps } from './PublicForm.astro';
+interface Props extends FormProps {
+  received?: boolean;
+}
+const { kind, received, ...props } = Astro.props;
+const contact = kind === 'contact';
+const heading = contact ? 'Say hello.' : 'The newsletter.';
+const description = contact
+  ? 'Send a question, share something you’re working on, or get in touch about a collaboration.'
+  : 'AI explainers, tool tests and practical tutorials from Yoge. Join the list for the newsletter launch.';
+const path = contact ? '/contact' : '/newsletter';
+---
+
+<Page
+  title={(contact ? 'Contact' : 'Newsletter') + ' — Yoge'}
+  {description}
+  {path}
+  crumbs={[{ label: contact ? 'Contact' : 'Newsletter', href: path }]}
+  compactFooter={!contact}
+  noindex={received || Astro.url.pathname.startsWith('/forms/')}
+>
+  <div class="page-shell inner-page form-spread">
+    <header>
+      <p class="overline">{contact ? 'Contact' : 'Email updates'}</p>
+      <h1>{heading}</h1>
+      <p class="lead">{description}</p>
+      <div class="side-link">
+        <a href="/links">Find me on social media ↗</a>
+        {contact && (
+          <nav class="contact-profiles" data-contact-profiles aria-label="Contact profiles"></nav>
+        )}
+      </div>
+    </header>
+    <section aria-label={contact ? 'Contact form' : 'Newsletter signup'}>
+      {received ? (
+        <div class="received" role="status">
+          <h2>{contact ? 'Message received.' : 'Thanks for signing up.'}</h2>
+          <p>{props.message}</p>
+          <a href="/content">Back to content</a>
+        </div>
+      ) : (
+        <Form {kind} {...props} />
+      )}
+    </section>
+  </div>
+</Page>

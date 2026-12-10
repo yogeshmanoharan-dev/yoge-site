@@ -1,0 +1,27 @@
+---
+import type { listResources } from '../../db/queries/public';
+import { sizeLabel } from '../../lib/publication';
+interface Props {
+  items: Awaited<ReturnType<typeof listResources>>;
+}
+---
+
+<ul class="reading-list" role="list">
+  {Astro.props.items.map((r) => (
+    <li>
+      <div class="row-meta">
+        <span>{r.format}</span>
+        <span>{sizeLabel(r.fileSizeBytes)}</span>
+      </div>
+      <div>
+        <h3>
+          <a href={'/resources/' + r.slug}>{r.title}</a>
+        </h3>
+        <p>{r.description}</p>
+      </div>
+      <a class="inline-link" href={'/r/resource/' + r.slug} aria-label={'Download ' + r.title}>
+        Download
+      </a>
+    </li>
+  ))}
+</ul>

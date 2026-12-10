@@ -4,8 +4,8 @@ import { newsletterConsent, newsletterToken } from './validators';
 
 type Backend = ReturnType<typeof getBackendEnv>;
 const week = 7 * 24 * 60 * 60 * 1000;
-const waitingMessage = "You're on the list. I'll email you when the newsletter launches.";
-const confirmMessage = 'If your address needs confirmation, check your inbox.';
+export const waitingMessage = "You're on the list. I'll email you when the newsletter launches.";
+export const confirmMessage = 'If your address needs confirmation, check your inbox.';
 
 function hex(bytes: Uint8Array) {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');

@@ -1,0 +1,19 @@
+---
+interface Props {
+  title: string;
+  description?: string;
+  parent?: { label: string; href: string };
+}
+const { title, description, parent } = Astro.props;
+---
+
+<header class="page-intro">
+  {parent && (
+    <a class="back-link" href={parent.href}>
+      <span aria-hidden="true">←</span> {parent.label}
+    </a>
+  )}
+  <h1>{title}</h1>
+  {description && <p class="lead">{description}</p>}
+  <slot />
+</header>

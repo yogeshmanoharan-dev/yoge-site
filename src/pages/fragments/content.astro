@@ -1,0 +1,25 @@
+---
+import { env } from 'cloudflare:workers';
+import { z } from 'zod';
+import { getDb } from '../../db/client';
+import { listContent } from '../../db/queries/public';
+import { publicArticles, readingItems, typeLabels } from '../../lib/publication';
+import ContentIndex from '../../components/site/ContentIndex.astro';
+export const partial = true;
+const query = z
+  .object({
+    type: z.enum(['', ...Object.keys(typeLabels)] as [string, ...string[]]).default(''),
+    platform: z.string().trim().max(80).default(''),
+  })
+  .safeParse(Object.fromEntries(Astro.url.searchParams));
+if (!query.success) Astro.response.status = 400;
+const [articles, external] = await Promise.all([publicArticles(), listContent(getDb(env.DB))]);
+---
+
+{query.success ? (
+  <ContentIndex items={readingItems(articles, external)} {...query.data} />
+) : (
+  <p class="empty-collection">
+    Choose a listed filter. <a href="/content">View all content</a>
+  </p>
+)}

@@ -1,0 +1,66 @@
+---
+import { env } from 'cloudflare:workers';
+import { getHomeContent } from '../lib/home';
+import { getDb } from '../db/client';
+import { listContent, listProjects } from '../db/queries/public';
+import { publicArticles, readingItems } from '../lib/publication';
+import Page from '../layouts/PageLayout.astro';
+import Profiles from '../components/site/SocialProfiles.astro';
+import ProjectList from '../components/site/ProjectList.astro';
+import ReadingList from '../components/site/ReadingList.astro';
+const db = getDb(env.DB);
+const [home, projects, external, articles] = await Promise.all([
+  getHomeContent(env.DB),
+  listProjects(db),
+  listContent(db),
+  publicArticles(),
+]);
+const profiles = home.profiles.filter((p) => p.showOnLinksPage);
+const selectedProjects = projects.filter((p) => p.isFeatured);
+const selectedItems = readingItems(articles, external).filter((p) => p.featured);
+const description =
+  'Find Yogesh Manoharan’s published social profiles and featured work in one place.';
+---
+
+<Page title="Links — Yoge" {description} {home} crumbs={[{ label: 'Links', href: '/links' }]}>
+  <div class="link-directory page-shell">
+    <header>
+      <img
+        src="/images/portraits/yoge-monochrome-480.webp"
+        width="132"
+        height="165"
+        alt="Yogesh Manoharan"
+      />
+      <div>
+        <p>Yogesh Manoharan</p>
+        <h1>Find me here.</h1>
+      </div>
+    </header>
+    <section aria-label="Social profiles">
+      {profiles.length ? (
+        <Profiles {profiles} />
+      ) : (
+        <p>
+          Reach Yoge through the <a href="/contact">contact form</a>.
+        </p>
+      )}
+    </section>
+    {selectedProjects.length > 0 && (
+      <section class="collection-section">
+        <h2>Featured projects</h2>
+        <ProjectList items={selectedProjects} />
+      </section>
+    )}
+    {selectedItems.length > 0 && (
+      <section class="collection-section">
+        <h2>Featured content</h2>
+        <ReadingList items={selectedItems} />
+      </section>
+    )}
+    <p>
+      <a class="inline-link" href="/contact">
+        Send a message
+      </a>
+    </p>
+  </div>
+</Page>

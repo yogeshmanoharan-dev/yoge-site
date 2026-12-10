@@ -1,0 +1,99 @@
+---
+import { env } from 'cloudflare:workers';
+import { getDb } from '../../db/client';
+import { getProject, listProjectUpdates } from '../../db/queries/public';
+import { slugInput, statusLabels, displayDate } from '../../lib/publication';
+import { recordCard } from '../../lib/public-seo';
+import { safeExternalUrl } from '../../lib/redirect';
+import Page from '../../layouts/PageLayout.astro';
+import Intro from '../../components/site/PageIntro.astro';
+import Markdown from '../../components/site/MarkdownBody.astro';
+const slug = slugInput.safeParse(Astro.params.slug);
+const db = getDb(env.DB);
+const p = slug.success ? await getProject(db, slug.data) : null;
+if (!p) return Astro.rewrite('/404');
+const updates = await listProjectUpdates(db, p.id);
+const cover = p.coverImage?.startsWith('/images/') ? p.coverImage : undefined;
+---
+
+<Page
+  title={p.title + ' — AI Lab · Yoge'}
+  description={p.summary}
+  image={recordCard('lab', p.slug, p.title)}
+  crumbs={[
+    { label: 'AI Lab', href: '/lab' },
+    { label: p.title, href: '/lab/' + p.slug },
+  ]}
+>
+  <article class="page-shell inner-page">
+    <Intro title={p.title} description={p.tagline} parent={{ label: 'AI Lab', href: '/lab' }}>
+      <p class="byline">
+        {statusLabels[p.status]} · Updated{' '}
+        <time datetime={p.updatedAt}>{displayDate(p.updatedAt)}</time>
+      </p>
+    </Intro>
+    {cover && (
+      <img class="record-cover" src={cover} alt="" loading="lazy" width="1200" height="630" />
+    )}
+    <div class="prose essay">
+      <h2>Overview</h2>
+      <p>{p.summary}</p>
+      {p.problem && (
+        <>
+          <h2>The problem</h2>
+          <p>{p.problem}</p>
+        </>
+      )}
+      {p.approach && (
+        <>
+          <h2>The approach</h2>
+          <p>{p.approach}</p>
+        </>
+      )}
+      {p.stack.length > 0 && (
+        <>
+          <h2>Tools and technologies</h2>
+          <ul>
+            {p.stack.map((s) => (
+              <li>{s}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {p.aiAssistanceNote && (
+        <>
+          <h2>AI assistance</h2>
+          <p>{p.aiAssistanceNote}</p>
+        </>
+      )}
+      {p.demoUrl && safeExternalUrl(p.demoUrl) && (
+        <p>
+          <a href={p.demoUrl} rel="noreferrer">
+            Open the demo
+          </a>
+        </p>
+      )}
+      {p.repoUrl && safeExternalUrl(p.repoUrl) && (
+        <p>
+          <a href={p.repoUrl} rel="noreferrer">
+            Browse the source
+          </a>
+        </p>
+      )}
+      {updates.length > 0 && (
+        <section>
+          <h2>Build log</h2>
+          {updates.map((u) => (
+            <article>
+              <p class="byline">
+                <time datetime={u.createdAt}>{displayDate(u.createdAt)}</time>
+              </p>
+              <h3>{u.title}</h3>
+              <Markdown source={u.bodyMd} />
+            </article>
+          ))}
+        </section>
+      )}
+    </div>
+  </article>
+</Page>

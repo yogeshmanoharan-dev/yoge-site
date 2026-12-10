@@ -1,0 +1,27 @@
+---
+import type { listProjects } from '../../db/queries/public';
+import { statusLabels } from '../../lib/publication';
+interface Props {
+  items: Awaited<ReturnType<typeof listProjects>>;
+}
+---
+
+<ul class="reading-list" role="list">
+  {Astro.props.items.map((p) => (
+    <li>
+      <div class="row-meta">
+        <span>{statusLabels[p.status]}</span>
+      </div>
+      <div>
+        <h3>
+          <a href={'/lab/' + p.slug}>{p.title}</a>
+        </h3>
+        <p>{p.tagline}</p>
+        {p.stack.length > 0 && <small>{p.stack.join(' · ')}</small>}
+      </div>
+      <span class="row-arrow" aria-hidden="true">
+        ↗
+      </span>
+    </li>
+  ))}
+</ul>

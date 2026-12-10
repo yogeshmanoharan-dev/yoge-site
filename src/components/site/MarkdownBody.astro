@@ -1,0 +1,31 @@
+---
+import { markdownBlocks } from '../../lib/admin/markdown';
+import Line from '../admin/EditorMarkdownLine.astro';
+interface Props {
+  source: string;
+}
+---
+
+<div class="prose">
+  {markdownBlocks(Astro.props.source).map((block) =>
+    block.type === 'heading' ? (
+      <h3>
+        <Line text={block.lines[0] ?? ''} />
+      </h3>
+    ) : block.type === 'code' ? (
+      <pre><code>{block.lines.join('\n')}</code></pre>
+    ) : block.type === 'list' ? (
+      <ul>
+        {block.lines.map((line) => (
+          <li>
+            <Line text={line} />
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p>
+        <Line text={block.lines.join(' ')} />
+      </p>
+    ),
+  )}
+</div>

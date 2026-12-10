@@ -1,0 +1,69 @@
+---
+import type { getHomeContent } from '../../lib/home';
+import { displayDate } from '../../lib/publication';
+interface Props {
+  home?: Awaited<ReturnType<typeof getHomeContent>>;
+  compact?: boolean;
+}
+const { home, compact } = Astro.props;
+const date = home?.updated && home.updated > __YOGE_UPDATED__ ? home.updated : __YOGE_UPDATED__;
+---
+
+<footer class="public-footer">
+  <div class="page-shell">
+    {!compact && (
+      <div class="footer-signup">
+        <div>
+          <h2>Newsletter</h2>
+          <p>Get Yoge’s AI explainers and practical tutorials by email.</p>
+        </div>
+        <form method="post" action="/forms/newsletter">
+          <input type="hidden" name="step" value="details" />
+          <input
+            type="hidden"
+            name="source"
+            value={
+              Astro.url.pathname === '/'
+                ? '/'
+                : Astro.url.pathname === '/links'
+                  ? '/links'
+                  : '/newsletter'
+            }
+          />
+          <label for="footer-email">Email address</label>
+          <div>
+            <input
+              id="footer-email"
+              autocomplete="email"
+              type="email"
+              maxlength="254"
+              name="email"
+              required
+            />
+            <button>
+              Continue<span aria-hidden="true"> ↗</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    )}
+    <div class="footer-main">
+      <a href="/" class="site-wordmark" aria-label="Yoge home">
+        yoge.
+      </a>
+      <nav aria-label="Footer">
+        <a href="/links">Social profiles</a>
+        <a href="/now">Now</a>
+        <a href="/uses">Uses</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/rss.xml">RSS</a>
+      </nav>
+    </div>
+    <div class="footer-fine">
+      <span>Built by Yoge with AI tools</span>
+      <span>
+        Updated <time datetime={date}>{displayDate(date)}</time>
+      </span>
+    </div>
+  </div>
+</footer>

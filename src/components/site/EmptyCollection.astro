@@ -1,0 +1,20 @@
+---
+interface Props {
+  title: string;
+  text: string;
+  href: string;
+  link: string;
+}
+const { title, text, href, link } = Astro.props;
+---
+
+<div class="empty-collection">
+  <h2>{title}</h2>
+  <div>
+    <p>{text}</p>
+    <a class="inline-link" href={href}>
+      {link}
+      <span aria-hidden="true"> ↗</span>
+    </a>
+  </div>
+</div>

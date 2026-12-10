@@ -1,0 +1,57 @@
+---
+import { env } from 'cloudflare:workers';
+import { getDb } from '../../db/client';
+import { listProjects } from '../../db/queries/public';
+import { statusLabels, statusInput } from '../../lib/publication';
+import Page from '../../layouts/PageLayout.astro';
+import Intro from '../../components/site/PageIntro.astro';
+import Empty from '../../components/site/EmptyCollection.astro';
+import List from '../../components/site/ProjectList.astro';
+const raw = Astro.url.searchParams.get('status') || undefined;
+const parsed = statusInput.optional().safeParse(raw);
+if (!parsed.success) Astro.response.status = 400;
+const status = parsed.success ? parsed.data : undefined;
+const items = parsed.success ? await listProjects(getDb(env.DB), status) : [];
+const description = 'AI projects, their current status, and the decisions behind each build.';
+---
+
+<Page title="AI Lab — Yoge" {description} crumbs={[{ label: 'AI Lab', href: '/lab' }]}>
+  <div class="page-shell inner-page">
+    <Intro title="AI Lab" {description} />
+    <form method="get" class="filters" action="/lab">
+      <div class="filter-control">
+        <label for="project-status">Project status</label>
+        <select id="project-status" name="status">
+          <option value="">All statuses</option>
+          {Object.entries(statusLabels).map(([v, l]) => (
+            <option value={v} selected={status === v}>
+              {l}
+            </option>
+          ))}
+        </select>
+      </div>
+      <button>Apply filter</button>
+      {raw && <a href="/lab">Clear filter</a>}
+    </form>
+    {items.length ? (
+      <section class="collection-section">
+        <h2>{status ? statusLabels[status] : 'Projects'}</h2>
+        <List items={items} />
+      </section>
+    ) : raw ? (
+      <Empty
+        title={parsed.success ? 'No projects with this status' : 'Choose a listed status'}
+        text="View all projects or choose another status."
+        href="/lab"
+        link="View all projects"
+      />
+    ) : (
+      <Empty
+        title="The Lab is being set up."
+        text="Project pages will open here with a status, an approach and a dated build log."
+        href="/links"
+        link="Follow along"
+      />
+    )}
+  </div>
+</Page>

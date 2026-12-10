@@ -1,0 +1,48 @@
+---
+import Page from '../layouts/PageLayout.astro';
+import Intro from '../components/site/PageIntro.astro';
+export const prerender = true;
+const description =
+  'What this website stores when you send a message, join the newsletter or follow a link.';
+---
+
+<Page title="Privacy — Yoge" {description} crumbs={[{ label: 'Privacy', href: '/privacy' }]}>
+  <article class="page-shell inner-page">
+    <Intro title="Privacy" {description} />
+    <div class="prose essay">
+      <h2>Messages and newsletters</h2>
+      <p>
+        The contact form stores your name, email address, subject and message so I can read it and
+        reply. A daily cleanup removes messages older than 12 months.
+      </p>
+      <p>
+        Joining the newsletter stores your email address, the consent wording you agreed to, where
+        you signed up, the time and your subscription status. Email addresses are kept to manage
+        your subscription. You can unsubscribe from a newsletter email or request deletion.
+      </p>
+      <h2>Visits and links</h2>
+      <p>
+        The site counts resource downloads and outbound link clicks by day. Those counts record the
+        destination and a total. Public pages do not set a visitor tracking cookie.
+      </p>
+      <p>
+        Cloudflare hosts this site, stores its database and provides Turnstile to check form
+        submissions. To limit spam, the site temporarily stores a daily changing code derived from
+        your IP address. The site database does not store the raw address. Cloudflare may process
+        connection information when it serves a request.
+      </p>
+      <p>
+        Cloudflare Web Analytics is planned for launch. While it is off, visits do not load its
+        analytics beacon. GitHub handles private dashboard sign-in. The administrator’s browser
+        receives a session cookie. If email delivery is enabled, Resend handles the email addresses
+        and message details needed for delivery.
+      </p>
+      <h2>Request a copy or deletion</h2>
+      <p>
+        Send a <a href="/contact">privacy request through the contact form</a> and identify the
+        email address you used. Please leave out passwords and identity documents. You can also
+        reach me through <a href="/links">my public profiles</a>.
+      </p>
+    </div>
+  </article>
+</Page>

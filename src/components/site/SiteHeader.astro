@@ -1,0 +1,80 @@
+---
+const links = [
+  ['Lab', '/lab'],
+  ['Content', '/content'],
+  ['Resources', '/resources'],
+  ['About', '/about'],
+  ['Say hello', '/contact'],
+];
+const current = Astro.url.pathname.replace(/\/$/, '') || '/';
+---
+
+<header class="public-header page-shell">
+  <a href="/" class="site-wordmark" aria-label="Yoge home">
+    yoge.
+  </a>
+  <nav aria-label="Main navigation" class="wide-nav">
+    {links.map(([label, href]) => (
+      <a href={href} aria-current={current === href ? 'page' : undefined}>
+        {label}
+      </a>
+    ))}
+  </nav>
+  <details class="mobile-nav">
+    <summary aria-controls="mobile-nav-links">
+      <span class="menu-open">Menu</span>
+      <span class="menu-close">Close</span>
+      <i aria-hidden="true"></i>
+    </summary>
+    <nav id="mobile-nav-links" aria-label="Mobile navigation">
+      {[...links, ['All profiles', '/links']].map(([label, href]) => (
+        <a href={href} aria-current={current === href ? 'page' : undefined}>
+          {label}
+        </a>
+      ))}
+    </nav>
+  </details>
+</header>
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>('.mobile-nav');
+  if (menu) {
+    const summary = menu.querySelector('summary')!;
+    const page = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        'body > .skip-link, body > main, body > footer, .public-header > .site-wordmark',
+      ),
+    );
+    const sync = () => {
+      document.documentElement.classList.toggle('nav-open', menu.open);
+      summary.setAttribute('aria-expanded', String(menu.open));
+      for (const el of page) el.inert = menu.open;
+    };
+    document.documentElement.classList.add('menu-enhanced');
+    menu.addEventListener('toggle', sync);
+    menu.addEventListener('keydown', (event) => {
+      if (!menu.open) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        menu.open = false;
+        summary.focus();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const last = menu.querySelector('nav a:last-child') as HTMLAnchorElement;
+      if (event.shiftKey && document.activeElement === summary) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        summary.focus();
+      }
+    });
+    matchMedia('(min-width: 761px)').addEventListener('change', (e) => {
+      if (e.matches) menu.open = false;
+    });
+    window.addEventListener('pageshow', () => {
+      menu.open = false;
+      sync();
+    });
+  }
+</script>

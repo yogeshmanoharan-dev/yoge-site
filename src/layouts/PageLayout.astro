@@ -1,0 +1,114 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Header from '../components/site/SiteHeader.astro';
+import Footer from '../components/site/SiteFooter.astro';
+import type { getHomeContent } from '../lib/home';
+import '../styles/public-pages.css';
+interface Props {
+  title: string;
+  description: string;
+  home?: Awaited<ReturnType<typeof getHomeContent>>;
+  path?: string;
+  canonical?: string;
+  image?: string;
+  article?: { headline: string; published: string; updated?: string };
+  crumbs?: { label: string; href: string }[];
+  person?: boolean;
+  compactFooter?: boolean;
+  noindex?: boolean;
+}
+const {
+  title,
+  description,
+  home,
+  canonical,
+  image,
+  article,
+  person,
+  crumbs,
+  compactFooter,
+  noindex,
+} = Astro.props;
+const path = Astro.props.path ?? Astro.url.pathname;
+const absolute = (url: string) => new URL(url, Astro.site).href;
+const url = absolute(canonical ?? path);
+const share = absolute(image ?? '/og/default.png');
+const graph: Record<string, unknown>[] = [
+  {
+    '@type': 'WebSite',
+    '@id': absolute('/#website'),
+    url: absolute('/'),
+    name: 'Yoge',
+    inLanguage: 'en',
+  },
+];
+if (person)
+  graph.push({
+    '@type': 'Person',
+    '@id': absolute('/#yoge'),
+    name: 'Yogesh Manoharan',
+    alternateName: 'Yoge',
+    url: absolute('/'),
+    sameAs: (home?.profiles ?? []).map((p) => p.url),
+  });
+if (crumbs?.length)
+  graph.push({
+    '@type': 'BreadcrumbList',
+    itemListElement: [{ label: 'Home', href: '/' }, ...crumbs].map((c, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: c.label,
+      item: absolute(c.href),
+    })),
+  });
+if (article)
+  graph.push({
+    '@type': 'Article',
+    headline: article.headline,
+    description,
+    mainEntityOfPage: url,
+    image: share,
+    datePublished: article.published,
+    dateModified: article.updated ?? article.published,
+    author: { '@type': 'Person', name: 'Yogesh Manoharan', url: absolute('/about') },
+  });
+const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll(
+  '<',
+  '\\u003c',
+);
+---
+
+<BaseLayout title={title} description={description} indexable={!noindex}>
+  <Fragment slot="head">
+    <link rel="canonical" href={url} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="Articles by Yoge"
+      href={absolute('/rss.xml')}
+    />
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    <meta property="og:site_name" content="Yoge" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={share} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content={image ? title : 'Yoge — Building with AI. Sharing what actually works.'}
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={share} />
+    <script type="application/ld+json" is:inline set:html={json}></script>
+    <slot name="head" />
+  </Fragment>
+  <Header />
+  <main id="main-content" tabindex="-1">
+    <slot />
+  </main>
+  <Footer home={home} compact={compactFooter} />
+</BaseLayout>

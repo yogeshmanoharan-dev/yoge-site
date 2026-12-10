@@ -1,0 +1,65 @@
+---
+import ReadingList from './ReadingList.astro';
+import Empty from './EmptyCollection.astro';
+import { typeLabels, type ReadingItem } from '../../lib/publication';
+interface Props {
+  items: ReadingItem[];
+  type?: string;
+  platform?: string;
+}
+const { items, type = '', platform = '' } = Astro.props;
+const filtered = items.filter(
+  (i) => (!type || type === i.type) && (!platform || platform === i.platform),
+);
+const availableTypes = Object.entries(typeLabels).filter(([value]) =>
+  items.some((i) => i.type === value),
+);
+const platforms = [...new Set(items.map((i) => i.platform))].sort();
+---
+
+{items.length > 0 && (
+  <form method="get" action="/content" class="filters">
+    <div class="filter-control">
+      <label for="filter-type">Type</label>
+      <select id="filter-type" name="type">
+        <option value="">All types</option>
+        {availableTypes.map(([v, l]) => (
+          <option value={v} selected={type === v}>
+            {l}
+          </option>
+        ))}
+      </select>
+    </div>
+    <div class="filter-control">
+      <label for="filter-platform">Platform</label>
+      <select id="filter-platform" name="platform">
+        <option value="">All platforms</option>
+        {platforms.map((p) => (
+          <option selected={platform === p}>{p}</option>
+        ))}
+      </select>
+    </div>
+    <button>Apply filters</button>
+    {(platform || type) && <a href="/content">Clear filters</a>}
+  </form>
+)}
+{filtered.length > 0 ? (
+  <section class="collection-section">
+    <h2>{type || platform ? 'Filtered content' : 'Latest content'}</h2>
+    <ReadingList items={filtered} />
+  </section>
+) : type || platform ? (
+  <Empty
+    title="No matching content"
+    text="Try another type or platform to see more of the collection."
+    href="/content"
+    link="Clear filters"
+  />
+) : (
+  <Empty
+    title="More to come"
+    text="Published articles, videos and posts will appear here."
+    href="/links"
+    link="Follow Yoge"
+  />
+)}

@@ -1,0 +1,22 @@
+---
+import Page from '../layouts/PageLayout.astro';
+import Intro from '../components/site/PageIntro.astro';
+Astro.response.status = 500;
+---
+
+<Page
+  title="Page unavailable — Yoge"
+  description="The requested page is temporarily unavailable."
+  noindex
+  compactFooter
+>
+  <div class="page-shell inner-page">
+    <Intro title="This page is unavailable." description="Please try again in a little while.">
+      <p>
+        <a class="solid-link" href="/">
+          Back to the homepage
+        </a>
+      </p>
+    </Intro>
+  </div>
+</Page>

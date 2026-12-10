@@ -1,0 +1,58 @@
+---
+import Page from '../layouts/PageLayout.astro';
+import { brand } from '../lib/brand';
+export const prerender = true;
+const description = 'Meet Yogesh Manoharan, the designer and AI creator behind Yoge.';
+---
+
+<Page
+  title="About Yogesh Manoharan — Yoge"
+  {description}
+  crumbs={[{ label: 'About', href: '/about' }]}
+>
+  <article class="page-shell inner-page">
+    <header class="portrait-intro">
+      <div>
+        <p class="overline">About</p>
+        <h1>
+          Yogesh
+          <br />
+          Manoharan.
+        </h1>
+        <p class="lead">A designer’s perspective on AI.</p>
+      </div>
+      <figure>
+        <img
+          src="/images/portraits/yoge-at-work-800.webp"
+          srcset="/images/portraits/yoge-at-work-480.webp 480w, /images/portraits/yoge-at-work-800.webp 800w"
+          sizes="(max-width: 700px) 88vw, 36vw"
+          alt="Yoge working at a wooden desk."
+          width="800"
+          height="1200"
+        />
+      </figure>
+    </header>
+    <section class="split-essay">
+      <h2>From design to AI</h2>
+      <div class="prose" data-about-copy>
+        {brand.aboutParagraphs.map((p) => (
+          <p>{p}</p>
+        ))}
+      </div>
+    </section>
+    <section class="split-essay">
+      <h2>How I approach a tool</h2>
+      <div class="prose">
+        <p>
+          I look at who it’s for, what it can do on a real task, and where the experience breaks.
+        </p>
+        <p>
+          <a href="/content">Explore the explainers and tutorials</a>
+        </p>
+        <p>
+          <a href="/uses">See the tools behind this site</a>
+        </p>
+      </div>
+    </section>
+  </article>
+</Page>

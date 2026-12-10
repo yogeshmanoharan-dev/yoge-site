@@ -1,0 +1,53 @@
+---
+import { render } from 'astro:content';
+import { publicArticles, displayDate, type Article } from '../../lib/publication';
+import Page from '../../layouts/PageLayout.astro';
+export const prerender = true;
+export async function getStaticPaths() {
+  return (await publicArticles()).map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
+}
+interface Props {
+  entry: Article;
+}
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const { title, description, published, updated, canonical } = entry.data;
+---
+
+<Page
+  title={title + ' — Yoge'}
+  {description}
+  {canonical}
+  image={'/og/articles/' + entry.id + '.png'}
+  article={{ headline: title, published: published.toISOString(), updated: updated?.toISOString() }}
+  crumbs={[
+    { label: 'Content', href: '/content' },
+    { label: title, href: '/articles/' + entry.id },
+  ]}
+>
+  <article
+    class="page-shell article-page"
+    data-share-title={encodeURIComponent(title)}
+    data-share-slug={entry.id}
+  >
+    <header class="article-header">
+      <a class="back-link" href="/content">
+        ← All content
+      </a>
+      <h1>{title}</h1>
+      <p class="lead">{description}</p>
+      <p class="byline">
+        Yoge <span>·</span> <time datetime={published.toISOString()}>{displayDate(published)}</time>
+        {updated && updated.valueOf() !== published.valueOf() && (
+          <span> · Updated {displayDate(updated)}</span>
+        )}
+      </p>
+    </header>
+    <div class="prose article-body">
+      <Content />
+    </div>
+  </article>
+</Page>

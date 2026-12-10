@@ -1,0 +1,21 @@
+---
+import { z } from 'zod';
+import { waitingMessage, confirmMessage } from '../../../lib/newsletter';
+import FormPage from '../../../components/site/FormPage.astro';
+const key = z.enum(['message', 'list', 'confirmation']).safeParse(Astro.params.result);
+if (!key.success) return Astro.rewrite('/404');
+Astro.response.headers.set('Cache-Control', 'no-store');
+const contact = key.data === 'message';
+---
+
+<FormPage
+  kind={contact ? 'contact' : 'newsletter'}
+  received
+  message={
+    contact
+      ? 'Your message has been received.'
+      : key.data === 'list'
+        ? waitingMessage
+        : confirmMessage
+  }
+/>

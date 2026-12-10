@@ -44,11 +44,15 @@ export const onRequest = defineMiddleware(async (context, next) => {
       action || /^\/admin(?:\/|$)/.test(path) || /^\/admin(?:\/|$)/.test(context.routePattern);
     response = privateRoute ? await protectAdmin(context, next, path, action) : await next();
   } catch {
-    response = new Response('Temporarily unavailable.', { status: 500 });
+    response =
+      context.url.pathname === '/500'
+        ? new Response('Temporarily unavailable.', { status: 500 })
+        : await context.rewrite('/500');
   }
   if (response.status >= 500)
     console.error('Request failed', { requestId, status: response.status });
   const result = new Response(response.body, response);
+  if (env.APP_ENV !== 'production') result.headers.set('X-Robots-Tag', 'noindex, nofollow');
   result.headers.set('X-Request-Id', requestId);
   result.headers.set('X-Content-Type-Options', 'nosniff');
   result.headers.set('X-Frame-Options', 'DENY');

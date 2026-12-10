@@ -1,0 +1,74 @@
+---
+import { actions, isInputError } from 'astro:actions';
+import { z } from 'zod';
+import { waitingMessage } from '../../lib/newsletter';
+import FormPage from '../../components/site/FormPage.astro';
+const parsed = z.enum(['contact', 'newsletter']).safeParse(Astro.params.kind);
+if (!parsed.success) return Astro.rewrite('/404');
+const kind = parsed.data;
+Astro.response.headers.set('Cache-Control', 'no-store');
+if (Astro.request.method === 'GET' || Astro.request.method === 'HEAD')
+  return Astro.redirect('/' + kind, 302);
+if (Astro.request.method !== 'POST')
+  return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD, POST' } });
+if (Astro.request.headers.get('Origin') !== Astro.url.origin)
+  return new Response('Submit the form from this site.', { status: 403 });
+let input: FormData;
+try {
+  input = await Astro.request.formData();
+} catch {
+  return new Response('Invalid form data.', { status: 400 });
+}
+const value = (key: string) => (typeof input.get(key) === 'string' ? String(input.get(key)) : '');
+const values: Record<string, string> = {
+  name: value('name').slice(0, 80),
+  email: value('email').slice(0, 254),
+  subject: value('subject').slice(0, 120),
+  body: value('body').slice(0, 5000),
+  consent: value('consent') === 'on' ? 'on' : '',
+};
+const source = z.enum(['/', '/newsletter', '/links']).catch('/newsletter').parse(value('source'));
+const errors: Record<string, string> = {};
+let message = '';
+if (kind === 'newsletter' && input.get('step') === 'details') {
+  if (!z.email().safeParse(values.email).success) {
+    errors.email = 'Enter a valid email address.';
+    Astro.response.status = 400;
+  }
+} else {
+  const result =
+    kind === 'contact'
+      ? await Astro.callAction(actions.contact.send, input)
+      : await Astro.callAction(actions.newsletter.subscribe, input);
+  if (result.error) {
+    Astro.response.status = result.error.status;
+    if (isInputError(result.error)) {
+      const labels: Record<string, string> = {
+        name: 'Enter your name (up to 80 characters).',
+        email: 'Enter a valid email address.',
+        subject: 'Enter a subject (up to 120 characters).',
+        body: 'Enter a message between 10 and 5,000 characters.',
+        consent: 'Confirm your consent to join the list.',
+        'cf-turnstile-response': 'Complete the verification before sending.',
+      };
+      for (const key of Object.keys(result.error.fields)) {
+        if (labels[key])
+          errors[key === 'cf-turnstile-response' ? 'verification' : key] = labels[key];
+      }
+      message = 'Please check the form.';
+    } else {
+      message = result.error.message;
+    }
+  } else {
+    const receipt =
+      kind === 'contact'
+        ? 'message'
+        : result.data.message === waitingMessage
+          ? 'list'
+          : 'confirmation';
+    return Astro.redirect('/forms/received/' + receipt, 303);
+  }
+}
+---
+
+<FormPage {kind} {values} {source} {errors} {message} />

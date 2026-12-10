@@ -1,0 +1,17 @@
+---
+import Page from '../layouts/PageLayout.astro';
+import Intro from '../components/site/PageIntro.astro';
+import ContentIndex from '../components/site/ContentIndex.astro';
+import { publicArticles, readingItems } from '../lib/publication';
+export const prerender = true;
+const description = 'AI explainers, practical tutorials, videos and notes from Yoge.';
+---
+
+<Page title="Content — Yoge" {description} crumbs={[{ label: 'Content', href: '/content' }]}>
+  <div class="page-shell inner-page">
+    <Intro title="Content" {description} />
+    <div data-content-index>
+      <ContentIndex items={readingItems(await publicArticles(), [])} />
+    </div>
+  </div>
+</Page>

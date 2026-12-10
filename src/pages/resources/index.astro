@@ -1,0 +1,30 @@
+---
+import { env } from 'cloudflare:workers';
+import { getDb } from '../../db/client';
+import { listResources } from '../../db/queries/public';
+import Page from '../../layouts/PageLayout.astro';
+import Intro from '../../components/site/PageIntro.astro';
+import Empty from '../../components/site/EmptyCollection.astro';
+import List from '../../components/site/ResourceList.astro';
+const items = await listResources(getDb(env.DB));
+const description = 'Free guides, templates and prompt packs to use in your own work.';
+---
+
+<Page title="Resources — Yoge" {description} crumbs={[{ label: 'Resources', href: '/resources' }]}>
+  <div class="page-shell inner-page">
+    <Intro title="Resources" {description} />
+    {items.length ? (
+      <section class="collection-section">
+        <h2>Available downloads</h2>
+        <List items={items} />
+      </section>
+    ) : (
+      <Empty
+        title="The library is taking shape."
+        text="Downloadable resources will appear here as they’re published. You can read the articles in the meantime."
+        href="/content"
+        link="Explore the content"
+      />
+    )}
+  </div>
+</Page>

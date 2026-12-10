@@ -1,0 +1,26 @@
+---
+import { displayDate, typeLabels, type ReadingItem } from '../../lib/publication';
+interface Props {
+  items: ReadingItem[];
+}
+---
+
+<ul class="reading-list" role="list">
+  {Astro.props.items.map((item) => (
+    <li>
+      <div class="row-meta">
+        <span>{typeLabels[item.type]}</span>
+        {item.date && <time datetime={item.date}>{displayDate(item.date)}</time>}
+      </div>
+      <div>
+        <h3>
+          <a href={item.href}>{item.title}</a>
+        </h3>
+        {item.description && <p>{item.description}</p>}
+      </div>
+      <span class="row-arrow" aria-hidden="true">
+        ↗
+      </span>
+    </li>
+  ))}
+</ul>

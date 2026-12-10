@@ -1,0 +1,16 @@
+---
+import Page from '../layouts/PageLayout.astro';
+import Intro from '../components/site/PageIntro.astro';
+import Toolkit from '../content/uses.mdx';
+export const prerender = true;
+const description = 'The tools, typefaces and services behind Yoge’s website.';
+---
+
+<Page title="Uses — Yoge" {description} crumbs={[{ label: 'Uses', href: '/uses' }]}>
+  <div class="page-shell inner-page">
+    <Intro title="Uses" {description} />
+    <div class="prose essay">
+      <Toolkit />
+    </div>
+  </div>
+</Page>

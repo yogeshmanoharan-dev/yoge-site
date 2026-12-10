@@ -1,0 +1,72 @@
+---
+import { env } from 'cloudflare:workers';
+import { getDb } from '../../db/client';
+import { getResource } from '../../db/queries/public';
+import { slugInput, sizeLabel } from '../../lib/publication';
+import { recordCard } from '../../lib/public-seo';
+import { safeExternalUrl } from '../../lib/redirect';
+import Page from '../../layouts/PageLayout.astro';
+import Intro from '../../components/site/PageIntro.astro';
+const slug = slugInput.safeParse(Astro.params.slug);
+const r = slug.success ? await getResource(getDb(env.DB), slug.data) : null;
+if (!r) return Astro.rewrite('/404');
+---
+
+<Page
+  title={r.title + ' — Resources · Yoge'}
+  description={r.description}
+  image={recordCard('resources', r.slug, r.title)}
+  crumbs={[
+    { label: 'Resources', href: '/resources' },
+    { label: r.title, href: '/resources/' + r.slug },
+  ]}
+>
+  <article class="page-shell inner-page">
+    <Intro
+      title={r.title}
+      description={r.description}
+      parent={{ label: 'Resources', href: '/resources' }}
+    >
+      <p class="byline">
+        {r.format} · {sizeLabel(r.fileSizeBytes)} · Version {r.version}
+      </p>
+      <a class="solid-link" href={'/r/resource/' + r.slug}>
+        Download {r.format}
+        <span aria-hidden="true">↓</span>
+      </a>
+    </Intro>
+    {r.previewImage?.startsWith('/images/') && (
+      <img
+        class="record-cover"
+        src={r.previewImage}
+        alt=""
+        width="1200"
+        height="630"
+        loading="lazy"
+      />
+    )}
+    <div class="prose essay">
+      {r.audience && (
+        <>
+          <h2>Who it’s for</h2>
+          <p>{r.audience}</p>
+        </>
+      )}
+      {r.whatInside.length > 0 && (
+        <>
+          <h2>What’s inside</h2>
+          <ul>
+            {r.whatInside.map((s) => (
+              <li>{s}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {r.relatedUrl && safeExternalUrl(r.relatedUrl) && (
+        <p>
+          <a href={r.relatedUrl}>Related reading</a>
+        </p>
+      )}
+    </div>
+  </article>
+</Page>

@@ -1,0 +1,25 @@
+---
+import Page from '../layouts/PageLayout.astro';
+import Intro from '../components/site/PageIntro.astro';
+Astro.response.status = 404;
+---
+
+<Page
+  title="Page not found — Yoge"
+  description="Find your way back to Yoge’s website."
+  noindex
+  compactFooter
+>
+  <div class="page-shell inner-page">
+    <Intro
+      title="Page not found."
+      description="This address may have changed, or the page may be unpublished."
+    >
+      <p>
+        <a class="solid-link" href="/">
+          Back to the homepage
+        </a>
+      </p>
+    </Intro>
+  </div>
+</Page>
