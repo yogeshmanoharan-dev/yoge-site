@@ -32,6 +32,8 @@ if (result.status !== 0) process.exit(result.status ?? 1);
 
 // The deployment command checks this marker against the generated Worker config.
 if (command === 'build') {
+  const { finishPublicAssets } = await import('./share-images.mjs');
+  await finishPublicAssets(environment);
   mkdirSync('.cache', { recursive: true });
   writeFileSync('.cache/build-environment.json', JSON.stringify({ environment }) + '\n');
 }

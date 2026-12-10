@@ -1,14 +1,62 @@
 import { defineConfig } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 import react from '@astrojs/react';
+import mdx from '@astrojs/mdx';
+import sitemap from '@astrojs/sitemap';
+import { unstable_readConfig } from 'wrangler';
+import { readCardIndex } from './scripts/share-index.mjs';
 import designReview from './scripts/design-review.mjs';
 import { resourceManifest } from './scripts/resource-manifest.mjs';
 
+const environment = process.env.CLOUDFLARE_ENV ?? 'local';
+const config = unstable_readConfig({ config: 'wrangler.jsonc', env: process.env.CLOUDFLARE_ENV });
+const site = config.vars.PUBLIC_SITE_URL;
+const publicPaths = [
+  '/',
+  '/about',
+  '/lab',
+  '/content',
+  '/resources',
+  '/links',
+  '/now',
+  '/uses',
+  '/contact',
+  '/newsletter',
+  '/privacy',
+];
 export default defineConfig({
+  site,
+  trailingSlash: 'never',
   output: 'server',
   adapter: cloudflare({ imageService: 'compile' }),
-  integrations: [react(), designReview()],
-  vite: { define: { __YOGE_RESOURCE_FILES__: JSON.stringify(resourceManifest()) } },
+  integrations: [
+    react(),
+    mdx(),
+    sitemap({
+      customPages: publicPaths.map((path) => new URL(path, site).href),
+      customSitemaps: [new URL('/sitemap-content.xml', site).href],
+      filter: (url) =>
+        !/^\/(?:admin|api|r|forms|fragments|styleguide|404|500|og)(?:\/|$)/.test(
+          new URL(url).pathname,
+        ),
+    }),
+    designReview(),
+  ],
+  vite: {
+    define: {
+      __YOGE_RESOURCE_FILES__: JSON.stringify(resourceManifest()),
+      __YOGE_ENV__: JSON.stringify(environment),
+      __YOGE_UPDATED__: JSON.stringify(
+        new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Kolkata',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        }).format(new Date()),
+      ),
+      __YOGE_CARDS__: JSON.stringify(readCardIndex(environment)),
+    },
+  },
   // Admin sessions use D1. Astro's separate session storage is unnecessary.
   session: false,
   security: {

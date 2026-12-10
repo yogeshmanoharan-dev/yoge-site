@@ -4,3 +4,7 @@ declare namespace App {
     admin?: import('./lib/admin/auth').AdminIdentity;
   }
 }
+
+declare const __YOGE_ENV__: 'local' | 'preview' | 'production';
+declare const __YOGE_UPDATED__: string;
+declare const __YOGE_CARDS__: Readonly<Record<string, string>>;
