@@ -1,39 +1,42 @@
 ---
-import { siGithub, siInstagram, siYoutube } from 'simple-icons';
+import GitHub from 'simple-icons/icons/github.svg';
+import Instagram from 'simple-icons/icons/instagram.svg';
+import YouTube from 'simple-icons/icons/youtube.svg';
 import type { listSocialLinks } from '../../db/queries/public';
 interface Props {
   profiles: Awaited<ReturnType<typeof listSocialLinks>>;
 }
-const icons: Record<string, string> = {
-  github: siGithub.path,
-  instagram: siInstagram.path,
-  youtube: siYoutube.path,
+const icons: Partial<Record<string, typeof GitHub>> = {
+  github: GitHub,
+  instagram: Instagram,
+  youtube: YouTube,
 };
 ---
 
 <ul class="profile-list" role="list">
-  {Astro.props.profiles.map((profile) => (
-    <li>
-      <a href={'/r/social/' + profile.platform} rel="me">
-        <span class="profile-mark" aria-hidden="true">
-          {icons[profile.platform] ? (
-            <svg viewBox="0 0 24 24" width="24" height="24">
-              <path fill="currentColor" d={icons[profile.platform]} />
-            </svg>
-          ) : profile.platform === 'linkedin' ? (
-            'in'
-          ) : (
-            profile.label.slice(0, 1)
-          )}
-        </span>
-        <span>
-          <strong>{profile.label}</strong>
-          {profile.handle && <small>{profile.handle}</small>}
-        </span>
-        <span class="out-arrow" aria-hidden="true">
-          ↗
-        </span>
-      </a>
-    </li>
-  ))}
+  {Astro.props.profiles.map((profile) => {
+    const Icon = icons[profile.platform];
+    return (
+      <li>
+        <a href={'/r/social/' + profile.platform} rel="me">
+          <span class="profile-mark" aria-hidden="true">
+            {Icon ? (
+              <Icon width="24" height="24" fill="currentColor" />
+            ) : profile.platform === 'linkedin' ? (
+              'in'
+            ) : (
+              profile.label.slice(0, 1)
+            )}
+          </span>
+          <span>
+            <strong>{profile.label}</strong>
+            {profile.handle && <small>{profile.handle}</small>}
+          </span>
+          <span class="out-arrow" aria-hidden="true">
+            ↗
+          </span>
+        </a>
+      </li>
+    );
+  })}
 </ul>
