@@ -90,4 +90,10 @@ could not start a sandbox for the downloaded Chromium binary. The Linux
 Lighthouse step uses the runner's Chrome Stable installation, covered by
 Ubuntu's existing browser security profile.
 [Chromium's Ubuntu sandbox notes](https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md).
+That runner's first full performance pass scored 88 on Home and 100 on the
+other 13 routes. The hosted and local homepage checks both scored 100. The
+suite now measures every route three times, saves each score and its blocking
+time, and requires a median of at least 90 per page.
+[Single-run results](https://github.com/yogeshmanoharan-dev/yoge-site/actions/runs/48625721378)
+and [Lighthouse measurement variability](https://developer.chrome.com/docs/lighthouse/performance/variability).
 The next approval is Yoge's phone and laptop review before the Phase 6 hero.

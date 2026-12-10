@@ -325,8 +325,9 @@ npm run test:production
 
 The browser check scans pages at 375 and 1280 pixels, then tests navigation,
 forms and layouts with and without JavaScript. Screenshots and the Lighthouse
-summary are written to `test-results/public-pages/`. Lighthouse runs a mobile
-audit on each content route and fails if a performance score is below 90.
+measurements are written to `test-results/public-pages/`. Lighthouse runs three
+mobile audits on each content route and fails if its median performance score
+is below 90. The JSON file preserves every measurement.
 The production check builds locally and verifies the exclusion of preview
 articles, share images and review routes. Rebuild for preview before deploying.
 
