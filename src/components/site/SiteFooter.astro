@@ -62,7 +62,7 @@ const date = home?.updated && home.updated > __YOGE_UPDATED__ ? home.updated : _
     <div class="footer-fine">
       <span>Built by Yoge with AI tools</span>
       <button type="button" class="motion-choice" data-motion-choice hidden>
-        Motion
+        Website motion
       </button>
       <span>
         Updated <time datetime={date}>{displayDate(date)}</time>
@@ -74,6 +74,7 @@ const date = home?.updated && home.updated > __YOGE_UPDATED__ ? home.updated : _
   .motion-choice:not([hidden]) {
     display: inline-flex;
     align-items: center;
+    gap: 0.45rem;
     min-height: 44px;
     padding: 0 0.5rem;
     background: transparent;
@@ -84,6 +85,24 @@ const date = home?.updated && home.updated > __YOGE_UPDATED__ ? home.updated : _
     cursor: pointer;
     font: inherit;
   }
+  .motion-choice::after {
+    content: '';
+    width: 1.45rem;
+    height: 0.8rem;
+    border: 1px solid currentColor;
+    border-radius: 1rem;
+    background: radial-gradient(circle, currentColor 48%, transparent 52%) left center / 0.74rem
+      0.74rem no-repeat;
+  }
+  .motion-choice[aria-pressed='true']::after {
+    background-position: right center;
+  }
+  @media (forced-colors: active) {
+    .motion-choice::after {
+      forced-color-adjust: none;
+      color: ButtonText;
+    }
+  }
 </style>
 <script>
   import { motionAllowed, reducedMotion, setMotion } from '../experience/motion';
@@ -93,9 +112,7 @@ const date = home?.updated && home.updated > __YOGE_UPDATED__ ? home.updated : _
       const on = motionAllowed();
       button.hidden = false;
       button.disabled = reducedMotion.matches;
-      button.textContent = on ? 'Motion: on' : 'Motion: off';
       button.setAttribute('aria-pressed', String(on));
-      button.setAttribute('aria-label', 'Website motion');
       button.title = reducedMotion.matches
         ? 'Motion is off in your device settings.'
         : 'Change website motion';

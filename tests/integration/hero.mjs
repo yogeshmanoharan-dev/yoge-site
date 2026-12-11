@@ -94,7 +94,9 @@ try {
     await fallback.emulateMedia({ reducedMotion: 'reduce' });
     await fallback.goto(site.origin);
     await fallback.locator('hero-paper img').waitFor();
-    await fallback.getByRole('button', { name: 'Website motion' }).waitFor();
+    const motionButton = fallback.getByRole('button', { name: 'Website motion', exact: true });
+    await motionButton.waitFor();
+    assert.equal((await motionButton.innerText()).trim().toLowerCase(), 'website motion');
     assert.equal(await fallback.locator('hero-paper canvas').count(), 0);
     assert.ok(
       await fallback
