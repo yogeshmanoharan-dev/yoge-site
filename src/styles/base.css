@@ -71,3 +71,14 @@ svg {
     transition: none !important;
   }
 }
+
+html[data-motion-off] *,
+html[data-motion-off] *::before,
+html[data-motion-off] *::after,
+html[data-motion-off]::view-transition-group(*),
+html[data-motion-off]::view-transition-old(*),
+html[data-motion-off]::view-transition-new(*) {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

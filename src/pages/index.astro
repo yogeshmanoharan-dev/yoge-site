@@ -10,6 +10,7 @@ import ReadingList from '../components/site/ReadingList.astro';
 import ProjectList from '../components/site/ProjectList.astro';
 import ResourceList from '../components/site/ResourceList.astro';
 import Profiles from '../components/site/SocialProfiles.astro';
+import HeroPaper from '../components/experience/HeroPaper.astro';
 const db = getDb(env.DB);
 const [home, projects, resources, external, articles] = await Promise.all([
   getHomeContent(env.DB),
@@ -63,6 +64,7 @@ const headlineSentences = home.headline.split(/(?<=\.) /);
     </div>
     <figure class="hero-portrait">
       <img
+        class="portrait-photo"
         src="/images/portraits/yoge-monochrome-800.webp"
         srcset="/images/portraits/yoge-monochrome-480.webp 480w, /images/portraits/yoge-monochrome-800.webp 800w, /images/portraits/yoge-monochrome-1120.webp 1120w"
         sizes="(max-width: 700px) calc(100vw - 80px), (max-width: 1000px) 40vw, 520px"
@@ -73,6 +75,7 @@ const headlineSentences = home.headline.split(/(?<=\.) /);
         fetchpriority="high"
         decoding="async"
       />
+      <HeroPaper />
       <figcaption>
         <span>Yoge</span>
         <span>Based in India</span>
@@ -298,7 +301,7 @@ const headlineSentences = home.headline.split(/(?<=\.) /);
     display: flex;
     flex-direction: column;
   }
-  .hero-portrait img {
+  .portrait-photo {
     display: block;
     width: 100%;
     height: 100%;
@@ -496,7 +499,7 @@ const headlineSentences = home.headline.split(/(?<=\.) /);
       grid-row: 2;
       margin: 0 16px 0;
     }
-    .hero-portrait img {
+    .portrait-photo {
       height: auto;
       aspect-ratio: 4 / 4.6;
       max-height: 620px;

@@ -61,9 +61,47 @@ const date = home?.updated && home.updated > __YOGE_UPDATED__ ? home.updated : _
     </div>
     <div class="footer-fine">
       <span>Built by Yoge with AI tools</span>
+      <button type="button" class="motion-choice" data-motion-choice hidden>
+        Motion
+      </button>
       <span>
         Updated <time datetime={date}>{displayDate(date)}</time>
       </span>
     </div>
   </div>
 </footer>
+<style>
+  .motion-choice:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 0.5rem;
+    background: transparent;
+    color: inherit;
+    border: 0;
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+    cursor: pointer;
+    font: inherit;
+  }
+</style>
+<script>
+  import { motionAllowed, reducedMotion, setMotion } from '../experience/motion';
+  const button = document.querySelector<HTMLButtonElement>('[data-motion-choice]');
+  if (button) {
+    const update = () => {
+      const on = motionAllowed();
+      button.hidden = false;
+      button.disabled = reducedMotion.matches;
+      button.textContent = on ? 'Motion: on' : 'Motion: off';
+      button.setAttribute('aria-pressed', String(on));
+      button.setAttribute('aria-label', 'Website motion');
+      button.title = reducedMotion.matches
+        ? 'Motion is off in your device settings.'
+        : 'Change website motion';
+    };
+    button.addEventListener('click', () => setMotion(!motionAllowed()));
+    window.addEventListener('yoge-motion-change', update);
+    update();
+  }
+</script>

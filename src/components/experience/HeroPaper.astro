@@ -1,0 +1,71 @@
+<hero-paper
+  aria-hidden="true"
+  data-save={Astro.request.headers.get('Save-Data') === 'on' ? 'on' : undefined}
+>
+  <img
+    class="paper-poster"
+    src="/images/hero-fold.webp"
+    alt=""
+    width="640"
+    height="640"
+    decoding="async"
+  />
+</hero-paper>
+<style>
+  hero-paper {
+    display: block;
+    position: absolute;
+    left: -16%;
+    bottom: 6.5%;
+    width: 72%;
+    aspect-ratio: 1;
+    pointer-events: none;
+    isolation: isolate;
+    filter: drop-shadow(2px 9px 6px rgb(15 13 10 / 0.18));
+  }
+  .paper-poster,
+  hero-paper :global(canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  hero-paper :global(canvas) {
+    opacity: 0;
+  }
+  hero-paper[data-live] :global(canvas) {
+    opacity: 1;
+  }
+  hero-paper[data-live] .paper-poster {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    hero-paper :global(canvas),
+    .paper-poster {
+      transition: opacity 0.55s ease;
+    }
+  }
+  @media (max-width: 700px) {
+    hero-paper {
+      left: -8%;
+      bottom: 8%;
+      width: 65%;
+    }
+  }
+</style>
+<script>
+  import { startHero } from './hero';
+  customElements.define(
+    'hero-paper',
+    class extends HTMLElement {
+      private stop?: () => void;
+      connectedCallback() {
+        this.stop = startHero(this);
+      }
+      disconnectedCallback() {
+        this.stop?.();
+      }
+    },
+  );
+</script>

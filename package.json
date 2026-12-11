@@ -18,6 +18,7 @@
     "test:admin:browser": "node tests/integration/admin-browser.mjs",
     "test:public": "node tests/integration/public-pages.mjs",
     "test:public:browser": "node tests/integration/public-browser.mjs",
+    "test:hero": "node tests/integration/hero.mjs",
     "test:public:lighthouse": "node tests/integration/public-lighthouse.mjs",
     "cards:preview": "node scripts/snapshot-cards.mjs preview",
     "build": "node scripts/astro.mjs build local",
@@ -41,10 +42,12 @@
   "dependencies": {
     "@astrojs/cloudflare": "14.4.8",
     "@astrojs/react": "7.1.9",
+    "@react-three/fiber": "9.8.2",
     "astro": "7.4.12",
     "drizzle-orm": "0.45.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "three": "0.187.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -58,6 +61,7 @@
     "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
     "drizzle-kit": "0.31.11",
     "eslint": "10.15.0",
     "eslint-plugin-astro": "3.2.1",

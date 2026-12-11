@@ -17,7 +17,8 @@ export async function servePage(request: Request, env: CloudflareBindings, ctx: 
   if (!publicPath.test(path) || !['GET', 'HEAD'].includes(request.method))
     return astro.fetch(request, env, ctx);
   const cache = (caches as CacheStorage & { default: Cache }).default;
-  const cacheable = !url.search && request.method === 'GET' && !import.meta.env.DEV;
+  const saveData = path === '/' && request.headers.get('Save-Data') === 'on';
+  const cacheable = !url.search && !saveData && request.method === 'GET' && !import.meta.env.DEV;
   const cacheKey = new Request(new URL(path, url.origin));
   if (cacheable) {
     const prior = await cache.match(cacheKey);
@@ -89,7 +90,11 @@ export async function servePage(request: Request, env: CloudflareBindings, ctx: 
   const result = new Response(response.body, response);
   if (mutableShell)
     for (const name of ['ETag', 'Last-Modified', 'Content-Length']) result.headers.delete(name);
-  result.headers.set('Cache-Control', response.status === 200 && !url.search ? policy : 'no-store');
+  if (path === '/') result.headers.append('Vary', 'Save-Data');
+  result.headers.set(
+    'Cache-Control',
+    response.status === 200 && !url.search && !saveData ? policy : 'no-store',
+  );
   if (env.APP_ENV !== 'production') result.headers.set('X-Robots-Tag', 'noindex, nofollow');
   if (cacheable && response.status === 200 && !result.headers.has('Set-Cookie')) {
     ctx.waitUntil(
