@@ -6,7 +6,11 @@ folded-paper sculpture, a Cloudflare backend, and a private admin dashboard.
 
 ## Current status
 
-**Phase 5 — public pages and content.** Visitors can read the
+**Phase 6 — hero review.** The homepage adds a gently moving folded-paper sculpture
+beside Yoge’s portrait, a static poster and a footer motion switch.
+[Hero review and measurements](docs/reports/PHASE_6_HERO.md).
+
+Visitors can read the
 [AI Lab guide](https://yoge-site-preview.yoge-site.workers.dev/articles/how-to-read-the-ai-lab),
 browse published work, and reach Yoge through the contact form or his
 [social profiles](https://yoge-site-preview.yoge-site.workers.dev/links).
