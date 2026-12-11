@@ -51,7 +51,10 @@ jobs:
       - name: Check public pages and accessibility
         if: runner.os == 'Linux'
         run: npm run test:public:browser
-      - name: Measure mobile performance
+      - name: Verify hero rendering and motion preferences
+        if: runner.os == 'Linux'
+        run: npm run test:hero
+      - name: Measure mobile performance across public pages
         if: runner.os == 'Linux'
         env:
           CHROME_PATH: /opt/google/chrome/chrome
