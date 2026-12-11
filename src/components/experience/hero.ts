@@ -13,6 +13,7 @@ export function startHero(host: HTMLElement) {
   let scene: Awaited<ReturnType<typeof mountPaper>> | undefined;
   let canvas: HTMLCanvasElement | undefined;
   let visible = false,
+    visibleFraction = 0,
     painted = false,
     unavailable = false,
     suspended = false;
@@ -46,7 +47,9 @@ export function startHero(host: HTMLElement) {
       scene.play(true);
       return;
     }
-    if (canvas) return;
+    // On phones the artwork sits below the intro. Keep the poster while the reader
+    // can only see a slice of it, then start 3D once the folds are in view.
+    if (canvas || (compact.matches && visibleFraction < 0.8)) return;
     const target = document.createElement('canvas');
     target.setAttribute('aria-hidden', 'true');
     canvas = target;
@@ -99,10 +102,14 @@ export function startHero(host: HTMLElement) {
       }
     }
   }
-  const observer = new IntersectionObserver(([entry]) => {
-    visible = entry?.isIntersecting ?? false;
-    void sync();
-  });
+  const observer = new IntersectionObserver(
+    ([entry]) => {
+      visibleFraction = entry?.intersectionRatio ?? 0;
+      visible = visibleFraction > 0;
+      void sync();
+    },
+    { threshold: [0, 0.8] },
+  );
   observer.observe(host);
   document.addEventListener('visibilitychange', sync, { signal });
   window.addEventListener('yoge-motion-change', sync, { signal });

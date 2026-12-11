@@ -182,8 +182,20 @@ try {
     assert.ok((await plain.locator('.hero-actions a').count()) === 2);
     assert.equal(await plain.locator('hero-paper img').evaluate((img) => img.naturalWidth), 640);
     await noJs.close();
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.reload();
+    await page.setViewportSize({ width: 412, height: 823 });
+    await page.goto(site.origin + '/about');
+    await page.goto(site.origin);
+    await host.waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const initialFraction = await host.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return (innerHeight - rect.top) / rect.height;
+    });
+    assert.ok(
+      initialFraction > 0 && initialFraction < 0.8,
+      'Phone initially shows part of the fold',
+    );
+    assert.equal(await host.locator('canvas').count(), 0);
     await host.scrollIntoViewIfNeeded();
     await live.waitFor();
     await page.screenshot({ path: 'test-results/hero/mobile.png' });
