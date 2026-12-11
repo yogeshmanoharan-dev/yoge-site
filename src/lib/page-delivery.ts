@@ -1,5 +1,6 @@
 import astro from '@astrojs/cloudflare/entrypoints/server';
 import { getHomeContent } from './home';
+import { pageCacheKey } from './page-cache';
 
 const publicPath =
   /^\/(?:$|about$|contact$|content$|links$|now$|lab(?:\/[a-z0-9-]+)?$|resources(?:\/[a-z0-9-]+)?$|sitemap-content\.xml$)/;
@@ -19,7 +20,7 @@ export async function servePage(request: Request, env: CloudflareBindings, ctx: 
   const cache = (caches as CacheStorage & { default: Cache }).default;
   const saveData = path === '/' && request.headers.get('Save-Data') === 'on';
   const cacheable = !url.search && !saveData && request.method === 'GET' && !import.meta.env.DEV;
-  const cacheKey = new Request(new URL(path, url.origin));
+  const cacheKey = pageCacheKey(path, url.origin);
   if (cacheable) {
     const prior = await cache.match(cacheKey);
     if (prior) return prior;

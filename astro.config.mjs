@@ -1,4 +1,5 @@
 import { defineConfig } from 'astro/config';
+import { randomUUID } from 'node:crypto';
 import cloudflare from '@astrojs/cloudflare';
 import react from '@astrojs/react';
 import mdx from '@astrojs/mdx';
@@ -44,6 +45,7 @@ export default defineConfig({
   ],
   vite: {
     define: {
+      __YOGE_PAGE_CACHE_BUILD__: JSON.stringify(randomUUID()),
       __YOGE_RESOURCE_FILES__: JSON.stringify(resourceManifest()),
       __YOGE_ENV__: JSON.stringify(environment),
       __YOGE_UPDATED__: JSON.stringify(

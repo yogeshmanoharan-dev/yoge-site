@@ -1,3 +1,5 @@
+import { pageCacheKey } from '../page-cache';
+
 const collections: Record<string, readonly string[]> = {
   'social-links': ['/links', '/contact', '/about'],
   social: ['/links', '/contact', '/about'],
@@ -29,7 +31,7 @@ export async function invalidatePublicContent(
   // Saving to D1 is authoritative. Eviction is best effort and the public page reads D1 on request.
   try {
     const cache = (caches as CacheStorage & { default: Cache }).default;
-    await Promise.all([...paths].map((path) => cache.delete(new Request(new URL(path, origin)))));
+    await Promise.all([...paths].map((path) => cache.delete(pageCacheKey(path, origin))));
   } catch {
     console.warn('Could not evict public page cache entries.');
   }
