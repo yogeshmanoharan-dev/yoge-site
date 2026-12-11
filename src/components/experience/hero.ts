@@ -1,4 +1,5 @@
 import { motionAllowed } from './motion';
+import { mountThreadedPaper } from './threaded-paper';
 import type { mountPaper } from './scene';
 
 export function startHero(host: HTMLElement) {
@@ -53,7 +54,30 @@ export function startHero(host: HTMLElement) {
     const target = document.createElement('canvas');
     target.setAttribute('aria-hidden', 'true');
     canvas = target;
+    const ready = () => {
+      if (canvas === target && eligible()) host.dataset.live = '';
+    };
+    const failed = () => {
+      if (canvas === target) {
+        unavailable = true;
+        release();
+      }
+    };
+    const viewport = {
+      width: host.clientWidth,
+      height: host.clientHeight,
+      dpr: window.devicePixelRatio,
+    };
     try {
+      if (
+        compact.matches &&
+        typeof Worker !== 'undefined' &&
+        typeof target.transferControlToOffscreen === 'function'
+      ) {
+        host.appendChild(target);
+        scene = mountThreadedPaper(target, viewport, ready, failed);
+        return;
+      }
       const context = target.getContext('webgl2', {
         alpha: true,
         antialias: true,
@@ -71,23 +95,13 @@ export function startHero(host: HTMLElement) {
         return;
       }
       host.appendChild(target);
-      target.addEventListener(
-        'webglcontextlost',
-        () => {
-          if (canvas === target) {
-            unavailable = true;
-            release();
-          }
-        },
-        { once: true, signal },
-      );
+      target.addEventListener('webglcontextlost', failed, { once: true, signal });
       const result = await mountPaper(
         target,
         context,
         compact.matches || (nav.deviceMemory ?? 8) <= 4 || (nav.hardwareConcurrency || 8) <= 4,
-        () => {
-          if (canvas === target && eligible()) host.dataset.live = '';
-        },
+        viewport,
+        ready,
       );
       if (canvas !== target) {
         result.dispose();
@@ -96,10 +110,7 @@ export function startHero(host: HTMLElement) {
       scene = result;
       scene.play(active());
     } catch {
-      if (canvas === target) {
-        unavailable = true;
-        release();
-      }
+      failed();
     }
   }
   const observer = new IntersectionObserver(
@@ -111,6 +122,8 @@ export function startHero(host: HTMLElement) {
     { threshold: [0, 0.8] },
   );
   observer.observe(host);
+  const sizeObserver = new ResizeObserver(() => scene?.resize(host.clientWidth, host.clientHeight));
+  sizeObserver.observe(host);
   document.addEventListener('visibilitychange', sync, { signal });
   window.addEventListener('yoge-motion-change', sync, { signal });
   nav.connection?.addEventListener('change', sync, { signal });
@@ -163,6 +176,7 @@ export function startHero(host: HTMLElement) {
   return () => {
     listeners.abort();
     observer.disconnect();
+    sizeObserver.disconnect();
     release();
   };
 }

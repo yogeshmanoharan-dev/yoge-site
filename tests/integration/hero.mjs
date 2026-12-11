@@ -196,9 +196,21 @@ try {
       'Phone initially shows part of the fold',
     );
     assert.equal(await host.locator('canvas').count(), 0);
+    const workerStarted = page.waitForEvent('worker');
     await host.scrollIntoViewIfNeeded();
+    const worker = await workerStarted;
     await live.waitFor();
+    const workerUrl = new URL(worker.url());
+    assert.equal(workerUrl.origin, site.origin);
+    assert.ok(workerUrl.pathname.includes('paper.worker'));
+    const mobileBytes = await compressedBytes([workerUrl.pathname]);
+    assert.ok(mobileBytes <= 300000, 'Phone worker JS: ' + mobileBytes);
+    console.log('PASS measured ' + mobileBytes + ' bytes of mobile worker JS (gzip).');
     await page.screenshot({ path: 'test-results/hero/mobile.png' });
+    const workerStopped = worker.waitForEvent('close');
+    await page.getByRole('button', { name: 'Website motion' }).click();
+    await workerStopped;
+    assert.equal(await host.locator('canvas').count(), 0);
     assert.deepEqual(errors, []);
     console.log(
       'PASS live software-WebGL rendering, offscreen pause, saved motion setting, reduced motion, data saving, context loss, ten return visits, and mobile rendering.',

@@ -3,9 +3,10 @@ import { AmbientLight, DirectionalLight, Group, OrthographicCamera, NoToneMappin
 import { foldedPaper } from './paper';
 
 export async function mountPaper(
-  canvas: HTMLCanvasElement,
+  canvas: HTMLCanvasElement | OffscreenCanvas,
   context: WebGL2RenderingContext,
   medium: boolean,
+  viewport: { width: number; height: number; dpr: number },
   ready: () => void,
 ) {
   const camera = new OrthographicCamera(-2, 2, 2, -2, 0.1, 30);
@@ -25,10 +26,8 @@ export async function mountPaper(
     tiltX = 0,
     tiltY = 0;
   let wake: (() => void) | undefined;
-  let resize: (() => void) | undefined;
-  const frame = canvas.parentElement!;
-  const size = () => ({ width: frame.clientWidth, height: frame.clientHeight, top: 0, left: 0 });
-  const dpr = Math.max(1, Math.min(window.devicePixelRatio, medium ? 1.25 : 1.75));
+  let resize: ((width: number, height: number) => void) | undefined;
+  const dpr = Math.max(1, Math.min(viewport.dpr, medium ? 1.25 : 1.75));
   try {
     await root.configure({
       gl: { context, alpha: true, antialias: true },
@@ -36,10 +35,10 @@ export async function mountPaper(
       frameloop: 'demand',
       flat: true,
       dpr,
-      size: size(),
+      size: { width: viewport.width, height: viewport.height, top: 0, left: 0 },
       onCreated(state) {
         wake = state.invalidate;
-        resize = () => state.setSize(frame.clientWidth, frame.clientHeight);
+        resize = state.setSize;
         state.gl.setClearColor(0, 0);
         state.gl.toneMapping = NoToneMapping;
       },
@@ -72,9 +71,10 @@ export async function mountPaper(
     return <primitive object={group} dispose={null} />;
   }
   root.render(<Assembly />);
-  const observer = new ResizeObserver(() => resize?.());
-  observer.observe(frame);
   return {
+    resize(width: number, height: number) {
+      resize?.(width, height);
+    },
     play(value: boolean) {
       running = value;
       if (value) wake?.();
@@ -85,7 +85,6 @@ export async function mountPaper(
     },
     dispose() {
       running = false;
-      observer.disconnect();
       root.unmount();
       sculpture.dispose();
     },
