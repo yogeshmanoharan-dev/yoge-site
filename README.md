@@ -1,14 +1,13 @@
 # Yogesh Manoharan — Yoge
 
-The source repository for Yoge's personal website. The planned experience,
-**Paper & Signal**, combines an editorial website with a decorative, scrolling
-folded-paper sculpture, a Cloudflare backend, and a private admin dashboard.
+The source repository for Yoge's personal website, with an editorial frontend,
+a Cloudflare backend, and a private admin dashboard.
 
 ## Current status
 
-**Phase 6 — hero review.** The homepage adds a gently moving folded-paper sculpture
-beside Yoge’s portrait, a static poster and a footer motion switch.
-[Hero review and measurements](docs/reports/PHASE_6_HERO.md).
+**Phase 6 design revision.** The opening features Yoge’s monochrome portrait.
+The second section pairs his introduction with a new working portrait.
+[Progress, remaining work and future redesigns](docs/reports/PROJECT_STATUS.md).
 
 Visitors can read the
 [AI Lab guide](https://yoge-site-preview.yoge-site.workers.dev/articles/how-to-read-the-ai-lab),
